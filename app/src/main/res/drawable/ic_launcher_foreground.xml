@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cutaway wall tile stripe behind roller -->
+    <path
+        android:fillColor="#1E3A5F"
+        android:pathData="M24,28 L84,28 L84,80 L24,80 Z" />
+    <!-- Fresh cyan painted stripe -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M28,36 L58,36 L58,76 L28,76 Z" />
+    <!-- Warm amber painted stripe -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M58,52 L80,52 L80,76 L58,76 Z" />
+    <!-- Paint roller sleeve -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M30,30 L56,30 C58,30 59,31 59,33 L59,41 C59,43 58,44 56,44 L30,44 C28,44 27,43 27,41 L27,33 C27,31 28,30 30,30 Z" />
+    <!-- Roller paint sheen -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M30,31 L56,31 L56,36 L30,36 Z" />
+    <!-- Roller metal bracket -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M59,36 L66,36 L66,48 L43,48 L43,54 L40,54 L40,45 L63,45 L63,39 L59,39 Z" />
+    <!-- Roller handle -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M38,54 L45,54 L46,74 C46,76 44,78 41.5,78 C39,78 37,76 37,74 Z" />
+    <!-- Paintbrush crossing on right -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M66,30 L78,30 L76,42 L68,42 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M68,42 L76,42 L75,47 L69,47 Z" />
+    <path
+        android:fillColor="#B45309"
+        android:pathData="M69,47 L75,47 L74,73 C74,75 73,76 72,76 C71,76 70,75 70,73 Z" />
+</vector>

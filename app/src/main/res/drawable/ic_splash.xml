@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Deep night circle inside 2/3 safe zone -->
+    <path
+        android:fillColor="#11182C"
+        android:pathData="M54,22 A32,32 0 1,0 54,86 A32,32 0 1,0 54,22 Z" />
+    <!-- Cyan border ring -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M54,24 A30,30 0 1,0 54,84 A30,30 0 1,0 54,24 Z M54,26.5 A27.5,27.5 0 1,1 54,81.5 A27.5,27.5 0 1,1 54,26.5 Z" />
+    <!-- Fresh painted cyan swath -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M34,42 L56,42 L56,74 L34,74 Z" />
+    <!-- Roller sleeve -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M35,34 L55,34 C56.5,34 57.5,35 57.5,36.5 L57.5,42.5 C57.5,44 56.5,45 55,45 L35,45 C33.5,45 32.5,44 32.5,42.5 L32.5,36.5 C32.5,35 33.5,34 35,34 Z" />
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M35,35 L55,35 L55,39 L35,39 Z" />
+    <!-- Roller wire & handle -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M57.5,39 L63,39 L63,49 L46,49 L46,54 L43.5,54 L43.5,46.5 L60.5,46.5 L60.5,41.5 L57.5,41.5 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M42,54 L47.5,54 L48,72 C48,73.5 46.5,75 44.75,75 C43,75 41.5,73.5 41.5,72 Z" />
+    <!-- Paintbrush on right -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M64,34 L74,34 L72.5,43.5 L65.5,43.5 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M65.5,43.5 L72.5,43.5 L72,47.5 L66,47.5 Z" />
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M66.5,47.5 L71.5,47.5 L71,71 C71,72.5 70,73.5 69,73.5 C68,73.5 67,72.5 67,71 Z" />
+</vector>
