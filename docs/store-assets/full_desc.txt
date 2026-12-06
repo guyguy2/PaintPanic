@@ -1,0 +1,23 @@
+Paint Panic is a fast-paced 16-bit cutaway house painting arcade game inspired by 1980s classics. Dash across multi-story homes as Pip the Painter (or crewmates Penny, Pablo, and Percy) to coat every wall panel before the clock runs out.
+
+48 CUTAWAY HOUSES & 6 SKILL TIERS
+- Tier 1 - Primer Coat: Master ladders, jumping, and Paint Roller sweeps across classic cutaway layouts.
+- Tier 2 - Clear Varnish: Track transparent varnished panels where attention to detail counts.
+- Tier 3 - Quick-Dry Rush: Manage an 8-panel Dry Brush tank and refill at floor Paint Vats.
+- Tier 4 - Dimmer Switch: Navigate darkened rooms with a warm headlamp and audio-visual sonar cues.
+- Tier 5 - Double Coat: Combine Clear Varnish and Dry Brush speed challenges.
+- Tier 6 - Master Decorator: Conquer the ultimate 5-story Grand Mansion gauntlet.
+- Hidden Motto Gallery: Unlock 48 secret words across 6 studio mottos as you clear houses.
+
+DUAL RULESETS & MISCHIEVOUS RIVALS
+- Arcade 16-Bit or Classic 1983: Play mobile-tuned Arcade 16-Bit with generous ladder snap and room-sweep combos, or test your skills in strict Classic 1983 mode.
+- Dodge Clever Obstacles: Watch out for Steam Pipes, Snatch Buckets, Zippy Pints, Betsy the Imp, and the Bucket Boss.
+
+RETRO AUDIO & RESPONSIVE CONTROLS
+- Tchaikovsky's Nutcracker Suite arranged in both 16-Bit Orchestra and Atari POKEY Classic modes (plus Off).
+- Pointer-isolated D-pad and JUMP/USE buttons, 1-tap left/right hand swap, hardware keyboard support, haptics, and Reduced Motion support.
+
+100% OFFLINE & AD-FREE
+Zero ads, zero accounts, zero tracking, and zero internet permission required. Your house progress, motto unlocks, and high scores stay privately on your device.
+
+Source code & feedback: https://github.com/guyguy2/PaintPanic

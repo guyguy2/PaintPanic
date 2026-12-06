@@ -1,0 +1,6 @@
+Initial 1.0.0 release of Paint Panic:
+- 48 cutaway houses across 6 skill tiers with 48 unlockable studio motto words
+- Dual rulesets: Arcade 16-Bit and strict Classic 1983
+- 6 Nutcracker Suite tracks in 16-Bit Orchestra and Atari POKEY styles
+- Left/right-hand control swap, hardware keyboard support, haptics, and Reduced Motion
+- 100% offline, zero ads, and zero tracking
