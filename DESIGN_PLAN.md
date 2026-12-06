@@ -153,7 +153,7 @@ Follow `/Users/guy/dev/android/games/common_ui/ASSET_PIPELINE.md` strictly so ev
 Synthesize all audio as `22050 Hz` 16-bit mono PCM `.wav` files (100% Public Domain compositions, zero licensing risk, instant `SoundPool` load, verified via `ffmpeg -af volumedetect`):
 - **6 Classical Music Tracks from Tchaikovsky's *The Nutcracker Suite, Op. 71a* (`-6.0 dB` peak):**
   Each track is rendered cleanly in **two selectable instrumentation styles** (`16-Bit Orchestra` using FM brass, pizzicato strings, glockenspiel/celesta, and crisp snare/timpani percussion; plus `Atari POKEY Classic` using authentic 4-channel pulse/square/buzz chiptune voices reading the exact same note tables):
-  1. `music/nutcracker_march.wav` (& `*_pokey.wav`) - *March* (Op. 71a No. 2a): main painting gameplay loop
+  1. `music/nutcracker_march.wav` (& `*_pokey.wav`) - *March* (Op. 71a No. 2a): main painting gameplay loop (16 bars, 136 bpm, 28 s; notes follow Tchaikovsky's public-domain score, transcribed from a CC0 MuseScore piano arrangement by Hinci via vivace-music.org and cross-checked against the 1922 Schirmer piano score, archive.org `nutcrackersuiteo00tcha`; no recording sampled)
   2. `music/nutcracker_trepak.wav` (& `*_pokey.wav`) - *Russian Dance / Trepak* (Op. 71a No. 2c): brush-lost stinger & final-30s urgency frenzy
   3. `music/nutcracker_chinese.wav` (& `*_pokey.wav`) - *Chinese Dance / Tea* (Op. 71a No. 2e): Betsy the Imp active wall-smudging cue
   4. `music/nutcracker_overture.wav` (& `*_pokey.wav`) - *Miniature Overture* motif: Title & Tier Select theme
