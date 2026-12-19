@@ -1,5 +1,7 @@
 Paint Panic is a fast-paced 16-bit cutaway house painting arcade game inspired by 1980s classics. Dash across multi-story homes as Pip the Painter (or crewmates Penny, Pablo, and Percy) to coat every wall panel before the clock runs out.
 
+100% offline-first and ad-free - no ads, no accounts, and no internet required.
+
 48 CUTAWAY HOUSES & 6 SKILL TIERS
 - Tier 1 - Primer Coat: Master ladders, jumping, and Paint Roller sweeps across classic cutaway layouts.
 - Tier 2 - Clear Varnish: Track transparent varnished panels where attention to detail counts.
