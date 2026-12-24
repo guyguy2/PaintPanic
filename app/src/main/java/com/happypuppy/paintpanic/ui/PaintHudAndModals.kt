@@ -1032,9 +1032,10 @@ class PaintHudAndModals(
         rateBtn.set(cx + 10f, cardRect.y + 94f, 214f, 48f)
         aboutCloseBtn.set(cx - 110f, cardRect.y + 28f, 220f, 48f)
 
+        val trustPillW = 428f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawRoundedRectFilled(
-            shapes, cx - 180f, cardRect.y + 194f, 360f, 34f, 17f, PaintUiPalette.SURFACE_ELEVATED
+            shapes, cx - trustPillW * 0.5f, cardRect.y + 194f, trustPillW, 34f, 17f, PaintUiPalette.SURFACE_ELEVATED
         )
         GameUiPrimitives.drawButtonFilled(shapes, privacyBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         GameUiPrimitives.drawButtonFilled(shapes, rateBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
@@ -1049,12 +1050,17 @@ class PaintHudAndModals(
         batch.draw(logoTex, cx - logoW * 0.5f, cardRect.y + 314f, logoW, logoH)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "PAINT PANIC", cx, cardRect.y + 292f, 0.50f, PaintUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode}) - HAPPYPUPPYAPPS",
+            batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode}) - HAPPY PUPPY APPS",
             cx, cardRect.y + 256f, 0.30f, PaintUiPalette.TEXT_SECONDARY,
         )
+        val trustText = "OFFLINE - AD-FREE - NO DATA COLLECTED"
+        val trustMaxW = trustPillW - 24f
+        font.data.setScale(0.28f)
+        layout.setText(font, trustText)
+        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) 0.28f * (trustMaxW / layout.width) else 0.28f
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "OFFLINE-FIRST - NO DATA COLLECTED",
-            cx, cardRect.y + 211f, 0.30f, PaintUiPalette.ACCENT_SUCCESS,
+            batch, font, layout, trustText,
+            cx, cardRect.y + 211f, trustScale, PaintUiPalette.ACCENT_SUCCESS,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "INSPIRED BY 1983 BRISTLES & TCHAIKOVSKY",
