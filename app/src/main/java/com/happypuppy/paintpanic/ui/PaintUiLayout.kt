@@ -185,6 +185,7 @@ class PaintUiLayout {
     val resetBtn = HitRect()
     val settingsAboutBtn = HitRect()
     val settingsCloseBtn = HitRect()
+    val settingsCloseXBtn = HitRect()
 
     // Reset Confirm
     var resetTitleY: Float = 0f
@@ -203,6 +204,7 @@ class PaintUiLayout {
     val privacyBtn = HitRect()
     val rateBtn = HitRect()
     val aboutCloseBtn = HitRect()
+    val aboutCloseXBtn = HitRect()
 
     // Touch Controls
     var dpadCenterX: Float = 86f
@@ -216,7 +218,12 @@ class PaintUiLayout {
         hudY = topY - PaintWorld.HUD_H
         val rightX = leftX + worldW
         hudMargin = 14f
-        pauseBtn.set(rightX - hudMargin - 104f, hudY + 2f, 104f, 48f)
+        pauseBtn.set(
+            rightX - hudMargin - PaintUiControls.PAUSE_BTN_W,
+            hudY + 2f,
+            PaintUiControls.PAUSE_BTN_W,
+            PaintUiControls.PAUSE_BTN_H,
+        )
 
         hudBrushIconX = leftX + hudMargin
         hudBrushTextX = leftX + hudMargin + 30f
@@ -388,6 +395,12 @@ class PaintUiLayout {
         resetBtn.set(colL, cardRect.y + 92f, btnW, 52f)
         settingsAboutBtn.set(colR, cardRect.y + 92f, btnW, 52f)
         settingsCloseBtn.set(cx - 130f, cardRect.y + 24f, 260f, 52f)
+        settingsCloseXBtn.set(
+            cardRect.right - 14f - PaintUiControls.CLOSE_X_SIZE,
+            cardRect.top - 14f - PaintUiControls.CLOSE_X_SIZE,
+            PaintUiControls.CLOSE_X_SIZE,
+            PaintUiControls.CLOSE_X_SIZE,
+        )
     }
 
     fun computeResetConfirm(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
@@ -418,6 +431,12 @@ class PaintUiLayout {
         privacyBtn.set(cx - 272f, cardRect.y + 86f, 264f, 50f)
         rateBtn.set(cx + 8f, cardRect.y + 86f, 264f, 50f)
         aboutCloseBtn.set(cx - 120f, cardRect.y + 20f, 240f, 50f)
+        aboutCloseXBtn.set(
+            cardRect.right - 14f - PaintUiControls.CLOSE_X_SIZE,
+            cardRect.top - 14f - PaintUiControls.CLOSE_X_SIZE,
+            PaintUiControls.CLOSE_X_SIZE,
+            PaintUiControls.CLOSE_X_SIZE,
+        )
     }
 
     fun computeControls(leftX: Float, bottomY: Float, worldW: Float, layout: ControlLayout) {

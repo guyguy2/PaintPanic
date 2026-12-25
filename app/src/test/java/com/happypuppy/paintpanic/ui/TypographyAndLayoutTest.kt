@@ -593,7 +593,6 @@ class TypographyAndLayoutTest {
                 val tag = "HUD[$vp,dry=$usesDryBrush]"
                 ui.computeHud(vp.leftX, vp.bottomY, vp.worldW, vp.worldH, usesDryBrush)
                 assertTouchTarget(tag, "pause", ui.pauseBtn)
-                assertFitsButton(tag, "PAUSE", PaintTypography.HUD_BUTTON, ui.pauseBtn)
 
                 // Horizontal clearance across the HUD bar
                 val brushesRight = ui.hudBrushTextX + textWidth("x99", PaintTypography.HUD_VALUE)

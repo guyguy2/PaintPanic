@@ -121,7 +121,7 @@ class PaintHudAndModals(
             ModalOverlay.ABOUT -> {
                 if (ui.privacyBtn.contains(wx, wy)) return HudAction.OpenPrivacyPolicy
                 if (ui.rateBtn.contains(wx, wy)) return HudAction.RateApp
-                if (ui.aboutCloseBtn.contains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
+                if (ui.aboutCloseBtn.contains(wx, wy) || ui.aboutCloseXBtn.contains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.NONE
                     return HudAction.CloseOverlay
                 }
@@ -141,7 +141,7 @@ class PaintHudAndModals(
                     modalOverlay = ModalOverlay.ABOUT
                     return HudAction.OpenAbout
                 }
-                if (ui.settingsCloseBtn.contains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
+                if (ui.settingsCloseBtn.contains(wx, wy) || ui.settingsCloseXBtn.contains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.NONE
                     return HudAction.CloseOverlay
                 }
@@ -269,10 +269,11 @@ class PaintHudAndModals(
             }
         }
 
-        // Pause button
+        // Pause button (Tier 1 vector icon)
         GameUiPrimitives.drawButtonFilled(
             shapes, ui.pauseBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE, radius = 10f
         )
+        PaintUiIcons.drawPauseIcon(shapes, ui.pauseBtn.centerX, ui.pauseBtn.centerY, PaintUiPalette.TEXT_PRIMARY)
         shapes.end()
 
         val font = sprites.font
@@ -316,16 +317,11 @@ class PaintHudAndModals(
             color = if (sec <= 20) PaintUiPalette.ACCENT_DANGER else PaintUiPalette.TEXT_PRIMARY,
         )
 
-        // Right: Score + Pause
+        // Right: Score (Pause uses Tier 1 vector icon)
         val scoreStr = String.format("%06d", engine.score)
         GameUiPrimitives.drawRightText(
             batch, font, layout, scoreStr,
             ui.hudScoreRightX, ui.hudY + 26f, scale = PaintTypography.HUD_VALUE, color = PaintUiPalette.ACCENT_SUCCESS,
-        )
-        GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "PAUSE",
-            ui.pauseBtn.centerX, ui.pauseBtn.centerY,
-            scale = PaintTypography.HUD_BUTTON, color = PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -456,7 +452,15 @@ class PaintHudAndModals(
         GameUiPrimitives.drawButtonFilled(shapes, ui.tierSelectBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         GameUiPrimitives.drawButtonFilled(shapes, ui.mottoBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         GameUiPrimitives.drawButtonFilled(shapes, ui.settingsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawSettingsGearIcon(
+            shapes, ui.settingsBtn.x + PaintUiControls.ICON_INSET_X, ui.settingsBtn.centerY,
+            PaintUiPalette.TEXT_PRIMARY, PaintUiPalette.SURFACE_ELEVATED, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, ui.aboutBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawInfoIcon(
+            shapes, ui.aboutBtn.x + PaintUiControls.ICON_INSET_X, ui.aboutBtn.centerY,
+            PaintUiPalette.ACCENT_PRIMARY, PaintUiPalette.SURFACE_ELEVATED, scale = 0.82f,
+        )
         shapes.end()
 
         val font = sprites.font
@@ -507,11 +511,11 @@ class PaintHudAndModals(
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "SETTINGS",
-            ui.settingsBtn.centerX, ui.settingsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.settingsBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.settingsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "ABOUT",
-            ui.aboutBtn.centerX, ui.aboutBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.aboutBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.aboutBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -556,6 +560,10 @@ class PaintHudAndModals(
             )
         }
         GameUiPrimitives.drawButtonFilled(shapes, ui.tierBackBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawBackArrowIcon(
+            shapes, ui.tierBackBtn.x + PaintUiControls.ICON_INSET_X, ui.tierBackBtn.centerY,
+            PaintUiPalette.TEXT_PRIMARY, scale = 0.86f,
+        )
         shapes.end()
 
         val tierSpec = HouseCatalog.tierSpec(selectedTierTab)
@@ -610,7 +618,7 @@ class PaintHudAndModals(
 
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "BACK",
-            ui.tierBackBtn.centerX, ui.tierBackBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.tierBackBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.tierBackBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -638,6 +646,10 @@ class PaintHudAndModals(
             )
         }
         GameUiPrimitives.drawButtonFilled(shapes, ui.mottoBackBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawBackArrowIcon(
+            shapes, ui.mottoBackBtn.x + PaintUiControls.ICON_INSET_X, ui.mottoBackBtn.centerY,
+            PaintUiPalette.TEXT_PRIMARY, scale = 0.86f,
+        )
         shapes.end()
 
         val unlockedTotal = engine.progress.mottoWordsUnlocked.count { it }
@@ -664,7 +676,7 @@ class PaintHudAndModals(
         }
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "BACK",
-            ui.mottoBackBtn.centerX, ui.mottoBackBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.mottoBackBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.mottoBackBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -692,6 +704,10 @@ class PaintHudAndModals(
             12f, PaintUiPalette.SURFACE_ELEVATED,
         )
         GameUiPrimitives.drawButtonFilled(shapes, ui.completeMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawHomeIcon(
+            shapes, ui.completeMenuBtn.x + PaintUiControls.ICON_INSET_X, ui.completeMenuBtn.centerY,
+            PaintUiPalette.TEXT_PRIMARY, PaintUiPalette.SURFACE_ELEVATED, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, ui.nextHouseBtn, PaintUiPalette.ACCENT_SUCCESS)
         shapes.end()
 
@@ -726,7 +742,7 @@ class PaintHudAndModals(
 
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "MENU",
-            ui.completeMenuBtn.centerX, ui.completeMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.completeMenuBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.completeMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, if (summary.isTierFinal) "NEXT TIER" else "NEXT HOUSE",
@@ -753,8 +769,20 @@ class PaintHudAndModals(
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, ui.resumeBtn, PaintUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawButtonFilled(shapes, ui.pauseRestartBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawRestartIcon(
+            shapes, ui.pauseRestartBtn.x + PaintUiControls.ICON_INSET_X, ui.pauseRestartBtn.centerY,
+            PaintUiPalette.ACCENT_PRIMARY, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, ui.pauseSettingsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawSettingsGearIcon(
+            shapes, ui.pauseSettingsBtn.x + PaintUiControls.ICON_INSET_X, ui.pauseSettingsBtn.centerY,
+            PaintUiPalette.TEXT_PRIMARY, PaintUiPalette.SURFACE_ELEVATED, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, ui.pauseMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawHomeIcon(
+            shapes, ui.pauseMenuBtn.x + PaintUiControls.ICON_INSET_X, ui.pauseMenuBtn.centerY,
+            PaintUiPalette.TEXT_PRIMARY, PaintUiPalette.SURFACE_ELEVATED, scale = 0.82f,
+        )
         shapes.end()
 
         val font = sprites.font
@@ -770,13 +798,13 @@ class PaintHudAndModals(
             batch, font, layout, "RESUME", ui.resumeBtn.centerX, ui.resumeBtn.centerY, PaintTypography.CTA_PRIMARY, PaintUiPalette.TEXT_ON_ACCENT
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "RESTART HOUSE", ui.pauseRestartBtn.centerX, ui.pauseRestartBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
+            batch, font, layout, "RESTART HOUSE", ui.pauseRestartBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.pauseRestartBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "SETTINGS", ui.pauseSettingsBtn.centerX, ui.pauseSettingsBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
+            batch, font, layout, "SETTINGS", ui.pauseSettingsBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.pauseSettingsBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "MAIN MENU", ui.pauseMenuBtn.centerX, ui.pauseMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
+            batch, font, layout, "MAIN MENU", ui.pauseMenuBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.pauseMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
         )
         batch.end()
     }
@@ -799,6 +827,10 @@ class PaintHudAndModals(
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, ui.retryBtn, PaintUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawButtonFilled(shapes, ui.gameOverMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawHomeIcon(
+            shapes, ui.gameOverMenuBtn.x + PaintUiControls.ICON_INSET_X, ui.gameOverMenuBtn.centerY,
+            PaintUiPalette.TEXT_PRIMARY, PaintUiPalette.SURFACE_ELEVATED, scale = 0.82f,
+        )
         shapes.end()
 
         val best = engine.progress.highScoreFor(engine.ruleset)
@@ -820,7 +852,7 @@ class PaintHudAndModals(
             batch, font, layout, "PLAY AGAIN", ui.retryBtn.centerX, ui.retryBtn.centerY, PaintTypography.CTA_PRIMARY, PaintUiPalette.TEXT_ON_ACCENT
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "MAIN MENU", ui.gameOverMenuBtn.centerX, ui.gameOverMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
+            batch, font, layout, "MAIN MENU", ui.gameOverMenuBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.gameOverMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
         )
         batch.end()
     }
@@ -842,27 +874,56 @@ class PaintHudAndModals(
 
         val s = engine.progress.settings
         val sysReduced = buildInfo.systemReducedMotionProvider()
+        val musicOn = s.musicStyle != MusicStyle.OFF
+        val reducedActive = s.reducedMotion || sysReduced
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.settingsCloseXBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE, radius = 10f)
+        PaintUiIcons.drawCloseIcon(shapes, ui.settingsCloseXBtn.centerX, ui.settingsCloseXBtn.centerY, PaintUiPalette.TEXT_PRIMARY, scale = 0.88f)
+
         GameUiPrimitives.drawButtonFilled(
             shapes, ui.musicStyleBtn,
-            if (s.musicStyle != MusicStyle.OFF) PaintUiPalette.SURFACE_ELEVATED else PaintUiPalette.BG_CANVAS,
+            if (musicOn) PaintUiPalette.SURFACE_ELEVATED else PaintUiPalette.BG_CANVAS,
             PaintUiPalette.ACCENT_PRIMARY,
+        )
+        PaintUiIcons.drawMusicIcon(
+            shapes, ui.musicStyleBtn.x + PaintUiControls.ICON_INSET_X, ui.musicStyleBtn.centerY,
+            if (musicOn) PaintUiPalette.ACCENT_PRIMARY else PaintUiPalette.TEXT_SECONDARY,
+            muted = !musicOn, scale = 0.82f,
         )
         GameUiPrimitives.drawButtonFilled(
             shapes, ui.soundBtn, PaintUiPalette.SURFACE_ELEVATED,
             if (s.soundEnabled) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.BORDER_SUBTLE,
         )
+        PaintUiIcons.drawSpeakerIcon(
+            shapes, ui.soundBtn.x + PaintUiControls.ICON_INSET_X, ui.soundBtn.centerY,
+            if (s.soundEnabled) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.TEXT_SECONDARY,
+            muted = !s.soundEnabled, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(
             shapes, ui.hapticsBtn, PaintUiPalette.SURFACE_ELEVATED,
             if (s.hapticsEnabled) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.BORDER_SUBTLE,
         )
+        PaintUiIcons.drawHapticsIcon(
+            shapes, ui.hapticsBtn.x + PaintUiControls.ICON_INSET_X, ui.hapticsBtn.centerY,
+            if (s.hapticsEnabled) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.TEXT_SECONDARY,
+            PaintUiPalette.SURFACE_ELEVATED, muted = !s.hapticsEnabled, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, ui.controlsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawButtonFilled(
             shapes, ui.reducedMotionBtn, PaintUiPalette.SURFACE_ELEVATED,
-            if (s.reducedMotion || sysReduced) PaintUiPalette.ACCENT_WARN else PaintUiPalette.BORDER_SUBTLE,
+            if (reducedActive) PaintUiPalette.ACCENT_WARN else PaintUiPalette.BORDER_SUBTLE,
+        )
+        PaintUiIcons.drawMotionIcon(
+            shapes, ui.reducedMotionBtn.x + PaintUiControls.ICON_INSET_X, ui.reducedMotionBtn.centerY,
+            if (reducedActive) PaintUiPalette.ACCENT_WARN else PaintUiPalette.TEXT_SECONDARY,
+            reduced = reducedActive, scale = 0.82f,
         )
         GameUiPrimitives.drawButtonFilled(shapes, ui.resetBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.ACCENT_DANGER)
         GameUiPrimitives.drawButtonFilled(shapes, ui.settingsAboutBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawInfoIcon(
+            shapes, ui.settingsAboutBtn.x + PaintUiControls.ICON_INSET_X, ui.settingsAboutBtn.centerY,
+            PaintUiPalette.ACCENT_PRIMARY, PaintUiPalette.SURFACE_ELEVATED, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, ui.settingsCloseBtn, PaintUiPalette.ACCENT_PRIMARY)
         shapes.end()
 
@@ -878,15 +939,15 @@ class PaintHudAndModals(
 
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "MUSIC: ${s.musicStyle.label.uppercase()}",
-            ui.musicStyleBtn.centerX, ui.musicStyleBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.musicStyleBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.musicStyleBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "SFX: ${if (s.soundEnabled) "ON" else "OFF"}",
-            ui.soundBtn.centerX, ui.soundBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.soundBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.soundBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "HAPTICS: ${if (s.hapticsEnabled) "ON" else "OFF"}",
-            ui.hapticsBtn.centerX, ui.hapticsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.hapticsBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.hapticsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         val layoutShort = if (s.controlLayout == ControlLayout.LEFT_DPAD_RIGHT_ACTION) "LEFT D-PAD" else "RIGHT D-PAD"
         GameUiPrimitives.drawCenteredText(
@@ -896,7 +957,7 @@ class PaintHudAndModals(
         val rmText = if (sysReduced) "REDUCED MOTION: ON (SYSTEM)" else "REDUCED MOTION: ${if (s.reducedMotion) "ON" else "OFF"}"
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, rmText,
-            ui.reducedMotionBtn.centerX, ui.reducedMotionBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.reducedMotionBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.reducedMotionBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "RESET PROGRESS",
@@ -904,7 +965,7 @@ class PaintHudAndModals(
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "ABOUT PAINT PANIC",
-            ui.settingsAboutBtn.centerX, ui.settingsAboutBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.settingsAboutBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.settingsAboutBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "DONE",
@@ -967,6 +1028,8 @@ class PaintHudAndModals(
         )
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.aboutCloseXBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE, radius = 10f)
+        PaintUiIcons.drawCloseIcon(shapes, ui.aboutCloseXBtn.centerX, ui.aboutCloseXBtn.centerY, PaintUiPalette.TEXT_PRIMARY, scale = 0.88f)
         GameUiPrimitives.drawRoundedRectFilled(
             shapes,
             ui.aboutTrustPill.x, ui.aboutTrustPill.y, ui.aboutTrustPill.w, ui.aboutTrustPill.h,
