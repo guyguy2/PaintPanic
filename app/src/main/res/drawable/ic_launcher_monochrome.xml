@@ -4,19 +4,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Tilted cylindrical paint bucket (top-right) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30,30 L56,30 C58,30 59,31 59,33 L59,41 C59,43 58,44 56,44 L30,44 C28,44 27,43 27,41 L27,33 C27,31 28,30 30,30 Z" />
+        android:pathData="M53,34 L69,46 C71,47.5 71.2,50 69.8,52 L61,63 C59.5,65 57,65.2 55,63.8 L41,53 L53,34 Z" />
+    <!-- Bucket rim lip -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M52,33 L39.5,52" />
+    <!-- Dynamic pouring paint wave curling below -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M59,36 L66,36 L66,48 L43,48 L43,54 L40,54 L40,45 L63,45 L63,39 L59,39 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M38,54 L45,54 L46,74 C46,76 44,78 41.5,78 C39,78 37,76 37,74 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M66,30 L78,30 L76,42 L68,42 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M69,47 L75,47 L74,73 C74,75 73,76 72,76 C71,76 70,75 70,73 Z" />
+        android:pathData="M41,54 C33,59 33,70 43,74 C53,77 66,74 74,66 C66,70 55,70 48,66 C44,63 45,58 49,56 Z" />
 </vector>
