@@ -18,6 +18,7 @@ import com.happypuppy.paintpanic.sim.PlayerAnim
 import com.happypuppy.paintpanic.sim.Ruleset
 import com.happypuppy.paintpanic.sim.SteamPipePhase
 import com.happypuppy.paintpanic.ui.GameUiPrimitives
+import com.happypuppy.paintpanic.ui.PaintTypography
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -425,7 +426,7 @@ class HouseAndEntityRenderer(private val sprites: PaintSprites) {
                 val alpha = (1f - pop.age / 0.95f).coerceIn(0f, 1f)
                 scratchColor.set(pop.color.r, pop.color.g, pop.color.b, alpha)
                 GameUiPrimitives.drawCenteredText(
-                    batch, font, layout, pop.text, pop.x, pop.y, scale = 0.36f, color = scratchColor
+                    batch, font, layout, pop.text, pop.x, pop.y, scale = PaintTypography.WORLD_POPUP, color = scratchColor
                 )
             }
             batch.end()

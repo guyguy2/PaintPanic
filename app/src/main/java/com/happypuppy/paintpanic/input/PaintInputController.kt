@@ -13,6 +13,8 @@ import com.happypuppy.paintpanic.sim.ControlLayout
 import com.happypuppy.paintpanic.sim.InputSnapshot
 import com.happypuppy.paintpanic.ui.GameUiPrimitives
 import com.happypuppy.paintpanic.ui.HitRect
+import com.happypuppy.paintpanic.ui.PaintTypography
+import com.happypuppy.paintpanic.ui.PaintUiLayout
 import com.happypuppy.paintpanic.ui.PaintUiPalette
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -26,8 +28,7 @@ class PaintInputController {
     private var jumpPointerId: Int = -1
     private var usePointerId: Int = -1
 
-    private var dpadCenterX: Float = 86f
-    private var dpadCenterY: Float = 88f
+    private val uiLayout = PaintUiLayout()
     private val dpadRadius: Float = 54f
     private val deadzone: Float = 0.12f
 
@@ -41,9 +42,14 @@ class PaintInputController {
     private var jumpKeyboardHeld: Boolean = false
     private var useKeyboardHeld: Boolean = false
 
-    val jumpBtn = HitRect()
-    val useBtn = HitRect()
+    val jumpBtn: HitRect
+        get() = uiLayout.jumpBtn
+    val useBtn: HitRect
+        get() = uiLayout.useBtn
     private val scratchVec = Vector2()
+
+    private var dpadCenterX: Float = 86f
+    private var dpadCenterY: Float = 88f
 
     private val padBgColor = Color(0.067f, 0.094f, 0.173f, 0.56f)
     private val padRimColor = Color(0.169f, 0.227f, 0.361f, 0.80f)
@@ -59,20 +65,10 @@ class PaintInputController {
         worldW: Float,
         layout: ControlLayout,
     ) {
-        val marginX = 24f
-        val marginY = 22f
-        val rightX = leftX + worldW
-        if (layout == ControlLayout.LEFT_DPAD_RIGHT_ACTION) {
-            dpadCenterX = leftX + marginX + dpadRadius
-            dpadCenterY = bottomY + marginY + dpadRadius
-            jumpBtn.set(rightX - marginX - 68f, bottomY + marginY + 12f, 68f, 68f)
-            useBtn.set(rightX - marginX - 144f, bottomY + marginY + 8f, 56f, 56f)
-        } else {
-            dpadCenterX = rightX - marginX - dpadRadius
-            dpadCenterY = bottomY + marginY + dpadRadius
-            jumpBtn.set(leftX + marginX, bottomY + marginY + 12f, 68f, 68f)
-            useBtn.set(leftX + marginX + 78f, bottomY + marginY + 8f, 56f, 56f)
-        }
+        uiLayout.dpadRadius = dpadRadius
+        uiLayout.computeControls(leftX, bottomY, worldW, layout)
+        dpadCenterX = uiLayout.dpadCenterX
+        dpadCenterY = uiLayout.dpadCenterY
     }
 
     fun clearAll() {
@@ -211,7 +207,7 @@ class PaintInputController {
             rect = jumpBtn,
             bg = if (jumpPointerId >= 0) jumpActiveColor else jumpBgColor,
             border = PaintUiPalette.TEXT_PRIMARY,
-            radius = 34f,
+            radius = jumpBtn.w * 0.5f,
         )
 
         // USE / MIX button
@@ -220,23 +216,23 @@ class PaintInputController {
             rect = useBtn,
             bg = if (useHighlighted || usePointerId >= 0) useHighlightColor else useBgColor,
             border = if (useHighlighted) PaintUiPalette.TEXT_PRIMARY else PaintUiPalette.BORDER_SUBTLE,
-            radius = 28f,
+            radius = useBtn.w * 0.5f,
         )
         shapes.end()
 
         batch.begin()
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "JUMP",
-            jumpBtn.x + jumpBtn.w * 0.5f,
-            jumpBtn.y + jumpBtn.h * 0.5f,
-            scale = 0.42f,
+            jumpBtn.centerX,
+            jumpBtn.centerY,
+            scale = PaintTypography.CONTROL_JUMP,
             color = PaintUiPalette.TEXT_ON_ACCENT,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "USE",
-            useBtn.x + useBtn.w * 0.5f,
-            useBtn.y + useBtn.h * 0.5f,
-            scale = 0.36f,
+            useBtn.centerX,
+            useBtn.centerY,
+            scale = PaintTypography.CONTROL_USE,
             color = if (useHighlighted) PaintUiPalette.TEXT_ON_ACCENT else PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()

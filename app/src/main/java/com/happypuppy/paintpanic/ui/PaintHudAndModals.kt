@@ -1,7 +1,6 @@
 package com.happypuppy.paintpanic.ui
 
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
@@ -9,7 +8,6 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.viewport.Viewport
 import com.happypuppy.paintpanic.render.PaintSprites
 import com.happypuppy.paintpanic.sim.ControlLayout
-import com.happypuppy.paintpanic.sim.CrewMember
 import com.happypuppy.paintpanic.sim.GamePhase
 import com.happypuppy.paintpanic.sim.HouseCatalog
 import com.happypuppy.paintpanic.sim.MusicStyle
@@ -75,61 +73,7 @@ class PaintHudAndModals(
 
     private val layout = GlyphLayout()
     private val scratchVec = Vector2()
-    private val cardRect = HitRect()
-
-    // Top HUD
-    private val pauseBtn = HitRect()
-
-    // Title (READY)
-    private val arcadeBtn = HitRect()
-    private val classicBtn = HitRect()
-    private val crewBtn = HitRect()
-    private val playBtn = HitRect()
-    private val tierSelectBtn = HitRect()
-    private val mottoBtn = HitRect()
-    private val settingsBtn = HitRect()
-    private val aboutBtn = HitRect()
-
-    // Tier Select (6 tier tabs + 8 house tiles + back)
-    private val tierTabBtns = Array(6) { HitRect() }
-    private val houseBtns = Array(8) { HitRect() }
-    private val tierBackBtn = HitRect()
-
-    // Motto Gallery
-    private val mottoBackBtn = HitRect()
-
-    // House Complete / Tier Complete
-    private val nextHouseBtn = HitRect()
-    private val completeMenuBtn = HitRect()
-
-    // Pause
-    private val resumeBtn = HitRect()
-    private val pauseRestartBtn = HitRect()
-    private val pauseSettingsBtn = HitRect()
-    private val pauseMenuBtn = HitRect()
-
-    // Game Over
-    private val retryBtn = HitRect()
-    private val gameOverMenuBtn = HitRect()
-
-    // Settings
-    private val musicStyleBtn = HitRect()
-    private val soundBtn = HitRect()
-    private val hapticsBtn = HitRect()
-    private val controlsBtn = HitRect()
-    private val reducedMotionBtn = HitRect()
-    private val resetBtn = HitRect()
-    private val settingsAboutBtn = HitRect()
-    private val settingsCloseBtn = HitRect()
-
-    // Reset Confirm
-    private val resetCancelBtn = HitRect()
-    private val resetConfirmBtn = HitRect()
-
-    // About
-    private val privacyBtn = HitRect()
-    private val rateBtn = HitRect()
-    private val aboutCloseBtn = HitRect()
+    private val ui = PaintUiLayout()
 
     val isBlockingGameplayInput: Boolean
         get() = modalOverlay != ModalOverlay.NONE
@@ -164,40 +108,40 @@ class PaintHudAndModals(
         // Modal overlays consume every touch
         when (modalOverlay) {
             ModalOverlay.RESET_CONFIRM -> {
-                if (resetCancelBtn.contains(wx, wy)) {
+                if (ui.resetCancelBtn.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.SETTINGS
                     return HudAction.CancelResetProgress
                 }
-                if (resetConfirmBtn.contains(wx, wy)) {
+                if (ui.resetConfirmBtn.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.SETTINGS
                     return HudAction.ConfirmResetProgress
                 }
                 return null
             }
             ModalOverlay.ABOUT -> {
-                if (privacyBtn.contains(wx, wy)) return HudAction.OpenPrivacyPolicy
-                if (rateBtn.contains(wx, wy)) return HudAction.RateApp
-                if (aboutCloseBtn.contains(wx, wy) || !cardRect.contains(wx, wy)) {
+                if (ui.privacyBtn.contains(wx, wy)) return HudAction.OpenPrivacyPolicy
+                if (ui.rateBtn.contains(wx, wy)) return HudAction.RateApp
+                if (ui.aboutCloseBtn.contains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.NONE
                     return HudAction.CloseOverlay
                 }
                 return null
             }
             ModalOverlay.SETTINGS -> {
-                if (musicStyleBtn.contains(wx, wy)) return HudAction.CycleMusicStyle
-                if (soundBtn.contains(wx, wy)) return HudAction.ToggleSound
-                if (hapticsBtn.contains(wx, wy)) return HudAction.ToggleHaptics
-                if (controlsBtn.contains(wx, wy)) return HudAction.ToggleControlLayout
-                if (reducedMotionBtn.contains(wx, wy)) return HudAction.ToggleReducedMotion
-                if (resetBtn.contains(wx, wy)) {
+                if (ui.musicStyleBtn.contains(wx, wy)) return HudAction.CycleMusicStyle
+                if (ui.soundBtn.contains(wx, wy)) return HudAction.ToggleSound
+                if (ui.hapticsBtn.contains(wx, wy)) return HudAction.ToggleHaptics
+                if (ui.controlsBtn.contains(wx, wy)) return HudAction.ToggleControlLayout
+                if (ui.reducedMotionBtn.contains(wx, wy)) return HudAction.ToggleReducedMotion
+                if (ui.resetBtn.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.RESET_CONFIRM
                     return HudAction.RequestResetProgress
                 }
-                if (settingsAboutBtn.contains(wx, wy)) {
+                if (ui.settingsAboutBtn.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.ABOUT
                     return HudAction.OpenAbout
                 }
-                if (settingsCloseBtn.contains(wx, wy) || !cardRect.contains(wx, wy)) {
+                if (ui.settingsCloseBtn.contains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.NONE
                     return HudAction.CloseOverlay
                 }
@@ -208,21 +152,21 @@ class PaintHudAndModals(
 
         return when (engine.phase) {
             GamePhase.PLAYING -> {
-                if (pauseBtn.contains(wx, wy)) HudAction.Pause else null
+                if (ui.pauseBtn.contains(wx, wy)) HudAction.Pause else null
             }
             GamePhase.READY -> {
                 when {
-                    arcadeBtn.contains(wx, wy) -> HudAction.SelectRuleset(Ruleset.ARCADE_16BIT)
-                    classicBtn.contains(wx, wy) -> HudAction.SelectRuleset(Ruleset.CLASSIC_1983)
-                    crewBtn.contains(wx, wy) -> HudAction.CycleCrew
-                    playBtn.contains(wx, wy) -> HudAction.Play
-                    tierSelectBtn.contains(wx, wy) -> HudAction.OpenTierSelect
-                    mottoBtn.contains(wx, wy) -> HudAction.OpenMottoGallery
-                    settingsBtn.contains(wx, wy) -> {
+                    ui.arcadeBtn.contains(wx, wy) -> HudAction.SelectRuleset(Ruleset.ARCADE_16BIT)
+                    ui.classicBtn.contains(wx, wy) -> HudAction.SelectRuleset(Ruleset.CLASSIC_1983)
+                    ui.crewBtn.contains(wx, wy) -> HudAction.CycleCrew
+                    ui.playBtn.contains(wx, wy) -> HudAction.Play
+                    ui.tierSelectBtn.contains(wx, wy) -> HudAction.OpenTierSelect
+                    ui.mottoBtn.contains(wx, wy) -> HudAction.OpenMottoGallery
+                    ui.settingsBtn.contains(wx, wy) -> {
                         modalOverlay = ModalOverlay.SETTINGS
                         HudAction.OpenSettings
                     }
-                    aboutBtn.contains(wx, wy) -> {
+                    ui.aboutBtn.contains(wx, wy) -> {
                         modalOverlay = ModalOverlay.ABOUT
                         HudAction.OpenAbout
                     }
@@ -231,13 +175,13 @@ class PaintHudAndModals(
             }
             GamePhase.TIER_SELECT -> {
                 for (i in 0 until 6) {
-                    if (tierTabBtns[i].contains(wx, wy)) {
+                    if (ui.tierTabBtns[i].contains(wx, wy)) {
                         selectedTierTab = i + 1
                         return null
                     }
                 }
                 for (i in 0 until 8) {
-                    if (houseBtns[i].contains(wx, wy)) {
+                    if (ui.houseBtns[i].contains(wx, wy)) {
                         val hIdx = i + 1
                         val unlocked = hIdx == 1 || engine.progress.isHouseUnlocked(selectedTierTab, hIdx)
                         if (unlocked) {
@@ -246,34 +190,34 @@ class PaintHudAndModals(
                         return null
                     }
                 }
-                if (tierBackBtn.contains(wx, wy)) HudAction.BackToMenu else null
+                if (ui.tierBackBtn.contains(wx, wy)) HudAction.BackToMenu else null
             }
             GamePhase.MOTTO_GALLERY -> {
-                if (mottoBackBtn.contains(wx, wy)) HudAction.BackToMenu else null
+                if (ui.mottoBackBtn.contains(wx, wy)) HudAction.BackToMenu else null
             }
             GamePhase.HOUSE_COMPLETE, GamePhase.TIER_COMPLETE -> {
                 when {
-                    nextHouseBtn.contains(wx, wy) -> HudAction.NextHouse
-                    completeMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
+                    ui.nextHouseBtn.contains(wx, wy) -> HudAction.NextHouse
+                    ui.completeMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
                     else -> null
                 }
             }
             GamePhase.PAUSED -> {
                 when {
-                    resumeBtn.contains(wx, wy) -> HudAction.Resume
-                    pauseRestartBtn.contains(wx, wy) -> HudAction.Restart
-                    pauseSettingsBtn.contains(wx, wy) -> {
+                    ui.resumeBtn.contains(wx, wy) -> HudAction.Resume
+                    ui.pauseRestartBtn.contains(wx, wy) -> HudAction.Restart
+                    ui.pauseSettingsBtn.contains(wx, wy) -> {
                         modalOverlay = ModalOverlay.SETTINGS
                         HudAction.OpenSettings
                     }
-                    pauseMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
+                    ui.pauseMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
                     else -> null
                 }
             }
             GamePhase.GAME_OVER -> {
                 when {
-                    retryBtn.contains(wx, wy) -> HudAction.Restart
-                    gameOverMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
+                    ui.retryBtn.contains(wx, wy) -> HudAction.Restart
+                    ui.gameOverMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
                     else -> null
                 }
             }
@@ -290,80 +234,77 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val topY = bottomY + worldH
-        val hudY = topY - PaintWorld.HUD_H
-        val rightX = leftX + worldW
-        val margin = 16f
-        pauseBtn.set(rightX - margin - 92f, hudY + 2f, 92f, 48f)
+        val usesDryBrush = engine.house.twist.usesDryBrush
+        ui.computeHud(leftX, bottomY, worldW, worldH, usesDryBrush)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = PaintUiPalette.SURFACE_HUD
-        shapes.rect(leftX, hudY, worldW, PaintWorld.HUD_H)
+        shapes.rect(leftX, ui.hudY, worldW, PaintWorld.HUD_H)
         shapes.color = PaintUiPalette.BORDER_SUBTLE
-        shapes.rect(leftX, hudY, worldW, 2f)
+        shapes.rect(leftX, ui.hudY, worldW, 2f)
 
         // House progress bar in center
-        val centerX = leftX + worldW * 0.5f
-        val barW = if (engine.house.twist.usesDryBrush) 108f else 168f
-        val barX = centerX - 110f
-        val barY = hudY + 12f
-        GameUiPrimitives.drawRoundedRectFilled(shapes, barX, barY, barW, 14f, 7f, PaintUiPalette.SURFACE_ELEVATED)
+        GameUiPrimitives.drawRoundedRectFilled(
+            shapes, ui.hudBarX, ui.hudBarY, ui.hudBarW, 14f, 7f, PaintUiPalette.SURFACE_ELEVATED
+        )
         val pct = engine.paintedPercent
-        val fillW = (barW * (pct / 100f)).coerceIn(0f, barW)
+        val fillW = (ui.hudBarW * (pct / 100f)).coerceIn(0f, ui.hudBarW)
         if (fillW > 2f) {
             val barCol = if (pct >= 100) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.ACCENT_PRIMARY
-            GameUiPrimitives.drawRoundedRectFilled(shapes, barX, barY, fillW, 14f, 7f, barCol)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, ui.hudBarX, ui.hudBarY, fillW, 14f, 7f, barCol)
         }
 
         // Dry Brush tank gauge beside progress bar (non-overlapping)
-        if (engine.house.twist.usesDryBrush) {
-            val dryX = barX + barW + 10f
-            val dryW = 72f
-            GameUiPrimitives.drawRoundedRectFilled(shapes, dryX, barY, dryW, 14f, 7f, PaintUiPalette.SURFACE_ELEVATED)
+        if (usesDryBrush) {
+            GameUiPrimitives.drawRoundedRectFilled(
+                shapes, ui.hudDryBarX, ui.hudBarY, ui.hudDryBarW, 14f, 7f, PaintUiPalette.SURFACE_ELEVATED
+            )
             val ratio = engine.player.brushCharges / PaintWorld.MAX_DRY_CHARGES.toFloat()
             if (ratio > 0f) {
                 val dryCol = if (engine.player.brushCharges <= 2) PaintUiPalette.ACCENT_DANGER else PaintUiPalette.ACCENT_WARN
-                GameUiPrimitives.drawRoundedRectFilled(shapes, dryX, barY, dryW * ratio, 14f, 7f, dryCol)
+                GameUiPrimitives.drawRoundedRectFilled(
+                    shapes, ui.hudDryBarX, ui.hudBarY, ui.hudDryBarW * ratio, 14f, 7f, dryCol
+                )
             }
         }
 
         // Pause button
         GameUiPrimitives.drawButtonFilled(
-            shapes, pauseBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE, radius = 10f
+            shapes, ui.pauseBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE, radius = 10f
         )
         shapes.end()
 
         val font = sprites.font
         batch.begin()
         // Left: brushes + stage pill + twist badge
-        batch.draw(sprites.hudBrushIcon, leftX + margin, hudY + 13f, 26f, 26f)
+        batch.draw(sprites.hudBrushIcon, ui.hudBrushIconX, ui.hudY + 13f, 26f, 26f)
         GameUiPrimitives.drawLeftText(
             batch, font, layout, "x${engine.brushes}",
-            leftX + margin + 32f, hudY + 26f, scale = 0.44f,
+            ui.hudBrushTextX, ui.hudY + 26f, scale = PaintTypography.HUD_VALUE,
             color = if (engine.brushes <= 2) PaintUiPalette.ACCENT_DANGER else PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawLeftText(
             batch, font, layout, "T${engine.selectedTier}-H${engine.selectedHouseIndex}",
-            leftX + margin + 92f, hudY + 35f, scale = 0.36f, color = PaintUiPalette.ACCENT_PRIMARY,
+            ui.hudStageX, ui.hudStageY, scale = PaintTypography.HUD_STAGE, color = PaintUiPalette.ACCENT_PRIMARY,
         )
         GameUiPrimitives.drawLeftText(
             batch, font, layout, engine.house.twist.badgeLabel,
-            leftX + margin + 92f, hudY + 16f, scale = 0.30f, color = PaintUiPalette.ACCENT_WARN,
+            ui.hudStageX, ui.hudTwistY, scale = PaintTypography.HUD_BADGE, color = PaintUiPalette.ACCENT_WARN,
         )
         if (engine.player.rollerTimer > 0f) {
-            batch.draw(sprites.hudRollerBadge, leftX + margin + 210f, hudY + 13f, 26f, 26f)
+            batch.draw(sprites.hudRollerBadge, ui.hudRollerBadgeX, ui.hudY + 13f, 26f, 26f)
         }
 
         // Center: % painted + timer
-        val statusLabel = if (engine.house.twist.usesDryBrush) {
-            "PAINT $pct%   DRY ${engine.player.brushCharges}/8"
+        val statusLabel = if (usesDryBrush) {
+            "PAINT $pct% DRY ${engine.player.brushCharges}/8"
         } else {
             "PAINTED $pct%"
         }
         GameUiPrimitives.drawLeftText(
             batch, font, layout, statusLabel,
-            barX, hudY + 37f, scale = 0.30f, color = PaintUiPalette.TEXT_PRIMARY,
+            ui.hudBarX, ui.hudStatusY, scale = PaintTypography.HUD_BADGE, color = PaintUiPalette.TEXT_PRIMARY,
         )
         val sec = ceil(engine.timeRemaining.toDouble()).toInt().coerceAtLeast(0)
         val mm = sec / 60
@@ -371,7 +312,7 @@ class PaintHudAndModals(
         val timerStr = String.format("%02d:%02d", mm, ss)
         GameUiPrimitives.drawLeftText(
             batch, font, layout, timerStr,
-            barX + 196f, hudY + 26f, scale = 0.46f,
+            ui.hudTimerX, ui.hudY + 26f, scale = PaintTypography.HUD_VALUE,
             color = if (sec <= 20) PaintUiPalette.ACCENT_DANGER else PaintUiPalette.TEXT_PRIMARY,
         )
 
@@ -379,12 +320,12 @@ class PaintHudAndModals(
         val scoreStr = String.format("%06d", engine.score)
         GameUiPrimitives.drawRightText(
             batch, font, layout, scoreStr,
-            pauseBtn.x - 16f, hudY + 26f, scale = 0.46f, color = PaintUiPalette.ACCENT_SUCCESS,
+            ui.hudScoreRightX, ui.hudY + 26f, scale = PaintTypography.HUD_VALUE, color = PaintUiPalette.ACCENT_SUCCESS,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "PAUSE",
-            pauseBtn.x + pauseBtn.w * 0.5f, pauseBtn.y + pauseBtn.h * 0.5f,
-            scale = 0.38f, color = PaintUiPalette.TEXT_PRIMARY,
+            ui.pauseBtn.centerX, ui.pauseBtn.centerY,
+            scale = PaintTypography.HUD_BUTTON, color = PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -398,8 +339,8 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+        ui.computeIntro(leftX, bottomY, worldW, worldH)
+        val cx = ui.introCenterX
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = Color(0.043f, 0.063f, 0.125f, splash.backdropAlpha)
@@ -412,9 +353,9 @@ class PaintHudAndModals(
         // Progress bar
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = Color(0.094f, 0.133f, 0.239f, cAlpha)
-        shapes.rect(cx - 110f, cy - 110f, 220f, 6f)
+        shapes.rect(cx - 110f, ui.introProgressBarY, 220f, 6f)
         shapes.color = Color(0.133f, 0.827f, 0.933f, cAlpha)
-        shapes.rect(cx - 110f, cy - 110f, 220f * splash.progress, 6f)
+        shapes.rect(cx - 110f, ui.introProgressBarY, 220f * splash.progress, 6f)
         shapes.end()
 
         val font = sprites.font
@@ -424,18 +365,26 @@ class PaintHudAndModals(
         val logoH = 88f * scale
         val logoW = logoTex.width * (logoH / logoTex.height.toFloat())
         batch.setColor(1f, 1f, 1f, cAlpha)
-        batch.draw(logoTex, cx - logoW * 0.5f, cy + 44f, logoW, logoH)
-        batch.draw(sprites.hudRollerBadge, cx - 190f, cy - 34f, 44f, 44f)
-        batch.draw(sprites.hudBrushIcon, cx + 146f, cy - 34f, 44f, 44f)
+        batch.draw(logoTex, cx - logoW * 0.5f, ui.introLogoY, logoW, logoH)
+        batch.draw(sprites.hudRollerBadge, cx - 210f, ui.introTitleY - 22f, 44f, 44f)
+        batch.draw(sprites.hudBrushIcon, cx + 166f, ui.introTitleY - 22f, 44f, 44f)
         batch.color = Color.WHITE
 
         val cText = Color(0.97f, 0.98f, 0.99f, cAlpha)
         val cAccent = Color(0.133f, 0.827f, 0.933f, cAlpha)
         val cMuted = Color(0.58f, 0.64f, 0.72f, cAlpha)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "HAPPY PUPPY APPS PRESENTS", cx, cy + 28f, 0.36f, cMuted)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAINT PANIC", cx, cy - 10f, 0.72f * scale, cAccent)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-BIT CUTAWAY HOUSE EDITION", cx, cy - 52f, 0.34f, cText)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "TAP TO SKIP", cx, cy - 134f, 0.30f, cMuted)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "HAPPY PUPPY APPS PRESENTS", cx, ui.introPresentsY, PaintTypography.SECTION_HEADER, cMuted
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "PAINT PANIC", cx, ui.introTitleY, PaintTypography.TITLE_HERO * scale, cAccent
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "16-BIT CUTAWAY HOUSE EDITION", cx, ui.introEditionY, PaintTypography.SECTION_HEADER, cText
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "TAP TO SKIP", cx, ui.introSkipY, PaintTypography.BODY_SECONDARY, cMuted
+        )
         batch.end()
     }
 
@@ -485,91 +434,84 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 310f, cy - 210f, 620f, 420f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_PRIMARY)
-
-        arcadeBtn.set(cx - 270f, cardRect.y + 244f, 256f, 52f)
-        classicBtn.set(cx + 14f, cardRect.y + 244f, 256f, 52f)
-        crewBtn.set(cx - 270f, cardRect.y + 174f, 256f, 50f)
-        playBtn.set(cx + 14f, cardRect.y + 172f, 256f, 54f)
-
-        tierSelectBtn.set(cx - 270f, cardRect.y + 92f, 256f, 48f)
-        mottoBtn.set(cx + 14f, cardRect.y + 92f, 256f, 48f)
-        settingsBtn.set(cx - 270f, cardRect.y + 28f, 256f, 48f)
-        aboutBtn.set(cx + 14f, cardRect.y + 28f, 256f, 48f)
+        ui.computeTitle(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
+        )
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(
-            shapes, arcadeBtn,
+            shapes, ui.arcadeBtn,
             if (engine.ruleset == Ruleset.ARCADE_16BIT) PaintUiPalette.ACCENT_PRIMARY else PaintUiPalette.SURFACE_ELEVATED,
             PaintUiPalette.BORDER_SUBTLE,
         )
         GameUiPrimitives.drawButtonFilled(
-            shapes, classicBtn,
+            shapes, ui.classicBtn,
             if (engine.ruleset == Ruleset.CLASSIC_1983) PaintUiPalette.ACCENT_WARN else PaintUiPalette.SURFACE_ELEVATED,
             PaintUiPalette.BORDER_SUBTLE,
         )
-        GameUiPrimitives.drawButtonFilled(shapes, crewBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, playBtn, PaintUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawButtonFilled(shapes, tierSelectBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, mottoBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, settingsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, aboutBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.crewBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.playBtn, PaintUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.tierSelectBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.mottoBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.settingsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.aboutBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         shapes.end()
 
         val font = sprites.font
         batch.begin()
-        batch.draw(sprites.hudRollerBadge, cardRect.x + 28f, cardRect.y + 344f, 42f, 42f)
-        batch.draw(sprites.hudBrushIcon, cardRect.x + cardRect.w - 70f, cardRect.y + 344f, 42f, 42f)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAINT PANIC", cx, cardRect.y + 372f, 0.72f, PaintUiPalette.TEXT_PRIMARY)
+        batch.draw(sprites.hudRollerBadge, ui.cardRect.x + 32f, ui.titleY - 22f, 44f, 44f)
+        batch.draw(sprites.hudBrushIcon, ui.cardRect.right - 76f, ui.titleY - 22f, 44f, 44f)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "PAINT PANIC", cx, ui.titleY, PaintTypography.TITLE_HERO, PaintUiPalette.TEXT_PRIMARY
+        )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "48 CUTAWAY HOUSES - NUTCRACKER SUITE SOUNDTRACK",
-            cx, cardRect.y + 336f, 0.30f, PaintUiPalette.TEXT_SECONDARY,
+            cx, ui.titleSubtitleY, PaintTypography.BODY_SECONDARY, PaintUiPalette.TEXT_SECONDARY,
         )
         val best = engine.progress.highScoreFor(engine.ruleset)
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "BEST (${engine.ruleset.label}): $best",
-            cx, cardRect.y + 312f, 0.32f, PaintUiPalette.ACCENT_WARN,
+            cx, ui.titleBestY, PaintTypography.SECTION_HEADER, PaintUiPalette.ACCENT_WARN,
         )
 
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "ARCADE 16-BIT",
-            arcadeBtn.x + arcadeBtn.w * 0.5f, arcadeBtn.y + arcadeBtn.h * 0.5f, 0.40f,
+            ui.arcadeBtn.centerX, ui.arcadeBtn.centerY, PaintTypography.ROW_LABEL,
             if (engine.ruleset == Ruleset.ARCADE_16BIT) PaintUiPalette.TEXT_ON_ACCENT else PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "CLASSIC 1983",
-            classicBtn.x + classicBtn.w * 0.5f, classicBtn.y + classicBtn.h * 0.5f, 0.40f,
+            ui.classicBtn.centerX, ui.classicBtn.centerY, PaintTypography.ROW_LABEL,
             if (engine.ruleset == Ruleset.CLASSIC_1983) PaintUiPalette.TEXT_ON_ACCENT else PaintUiPalette.TEXT_PRIMARY,
         )
 
         // Crew colorway preview
-        batch.draw(sprites.pipIdle, crewBtn.x + 12f, crewBtn.y + 6f, 18f, 38f)
+        batch.draw(sprites.pipIdle, ui.crewBtn.x + 14f, ui.crewBtn.y + 7f, 18f, 38f)
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "PAINTER: ${engine.selectedCrew.displayName.uppercase()}",
-            crewBtn.x + crewBtn.w * 0.5f + 12f, crewBtn.y + crewBtn.h * 0.5f, 0.36f, PaintUiPalette.TEXT_PRIMARY,
+            ui.crewBtn.centerX + 12f, ui.crewBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "PLAY",
-            playBtn.x + playBtn.w * 0.5f, playBtn.y + playBtn.h * 0.5f, 0.54f, PaintUiPalette.TEXT_ON_ACCENT,
+            ui.playBtn.centerX, ui.playBtn.centerY, PaintTypography.CTA_HERO, PaintUiPalette.TEXT_ON_ACCENT,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "TIER SELECT (48)",
-            tierSelectBtn.x + tierSelectBtn.w * 0.5f, tierSelectBtn.y + tierSelectBtn.h * 0.5f, 0.36f, PaintUiPalette.TEXT_PRIMARY,
+            ui.tierSelectBtn.centerX, ui.tierSelectBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "MOTTO GALLERY",
-            mottoBtn.x + mottoBtn.w * 0.5f, mottoBtn.y + mottoBtn.h * 0.5f, 0.36f, PaintUiPalette.TEXT_PRIMARY,
+            ui.mottoBtn.centerX, ui.mottoBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "SETTINGS",
-            settingsBtn.x + settingsBtn.w * 0.5f, settingsBtn.y + settingsBtn.h * 0.5f, 0.36f, PaintUiPalette.TEXT_PRIMARY,
+            ui.settingsBtn.centerX, ui.settingsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "ABOUT",
-            aboutBtn.x + aboutBtn.w * 0.5f, aboutBtn.y + aboutBtn.h * 0.5f, 0.36f, PaintUiPalette.TEXT_PRIMARY,
+            ui.aboutBtn.centerX, ui.aboutBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -583,41 +525,17 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 390f, cy - 224f, 780f, 448f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_PRIMARY)
-
-        val tabW = 114f
-        val tabGap = 10f
-        val tabsStartX = cx - (6 * tabW + 5 * tabGap) * 0.5f
-        val tabY = cardRect.y + 332f
-        for (i in 0 until 6) {
-            tierTabBtns[i].set(tabsStartX + i * (tabW + tabGap), tabY, tabW, 48f)
-        }
-
-        val tileW = 172f
-        val tileH = 82f
-        val tileGapX = 14f
-        val tileGapY = 14f
-        val gridStartX = cx - (4 * tileW + 3 * tileGapX) * 0.5f
-        val row1Y = cardRect.y + 196f
-        val row2Y = cardRect.y + 100f
-        for (i in 0 until 8) {
-            val col = i % 4
-            val row = i / 4
-            val tx = gridStartX + col * (tileW + tileGapX)
-            val ty = if (row == 0) row1Y else row2Y
-            houseBtns[i].set(tx, ty, tileW, tileH)
-        }
-
-        tierBackBtn.set(cx - 110f, cardRect.y + 24f, 220f, 48f)
+        ui.computeTierSelect(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
+        )
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         for (i in 0 until 6) {
             val active = selectedTierTab == i + 1
             GameUiPrimitives.drawButtonFilled(
-                shapes, tierTabBtns[i],
+                shapes, ui.tierTabBtns[i],
                 if (active) PaintUiPalette.ACCENT_PRIMARY else PaintUiPalette.SURFACE_ELEVATED,
                 PaintUiPalette.BORDER_SUBTLE, radius = 10f,
             )
@@ -632,12 +550,12 @@ class PaintHudAndModals(
                 else -> PaintUiPalette.BORDER_SUBTLE
             }
             GameUiPrimitives.drawButtonFilled(
-                shapes, houseBtns[i],
+                shapes, ui.houseBtns[i],
                 if (unlocked) PaintUiPalette.SURFACE_ELEVATED else PaintUiPalette.BG_CANVAS,
                 border, radius = 10f,
             )
         }
-        GameUiPrimitives.drawButtonFilled(shapes, tierBackBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.tierBackBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         shapes.end()
 
         val tierSpec = HouseCatalog.tierSpec(selectedTierTab)
@@ -645,19 +563,19 @@ class PaintHudAndModals(
         batch.begin()
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "SELECT TIER & HOUSE (48 STRUCTURES)",
-            cx, cardRect.y + 412f, 0.48f, PaintUiPalette.TEXT_PRIMARY,
+            cx, ui.tierTitleY, PaintTypography.WIDE_TITLE, PaintUiPalette.TEXT_PRIMARY,
         )
         for (i in 0 until 6) {
             val active = selectedTierTab == i + 1
             GameUiPrimitives.drawCenteredText(
                 batch, font, layout, "TIER ${i + 1}",
-                tierTabBtns[i].x + tierTabBtns[i].w * 0.5f, tierTabBtns[i].y + 24f, 0.36f,
+                ui.tierTabBtns[i].centerX, ui.tierTabBtns[i].centerY, PaintTypography.ROW_LABEL,
                 if (active) PaintUiPalette.TEXT_ON_ACCENT else PaintUiPalette.TEXT_PRIMARY,
             )
         }
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "TIER ${tierSpec.tier}: ${tierSpec.name.uppercase()} - ${tierSpec.twist.badgeLabel}",
-            cx, cardRect.y + 304f, 0.34f, PaintUiPalette.ACCENT_WARN,
+            cx, ui.tierSubtitleY, PaintTypography.SECTION_HEADER, PaintUiPalette.ACCENT_WARN,
         )
 
         for (i in 0 until 8) {
@@ -665,16 +583,17 @@ class PaintHudAndModals(
             val house = HouseCatalog.getHouse(selectedTierTab, hIdx)
             val unlocked = hIdx == 1 || engine.progress.isHouseUnlocked(selectedTierTab, hIdx)
             val cleared = engine.progress.isMottoWordUnlocked(selectedTierTab, hIdx)
-            val bx = houseBtns[i].x + houseBtns[i].w * 0.5f
-            val by = houseBtns[i].y
+            val btn = ui.houseBtns[i]
+            val bx = btn.centerX
+            val by = btn.y
             GameUiPrimitives.drawCenteredText(
                 batch, font, layout, "T${selectedTierTab}-H$hIdx",
-                bx, by + 62f, 0.34f,
+                bx, by + 70f, PaintTypography.SECTION_HEADER,
                 if (unlocked) PaintUiPalette.ACCENT_PRIMARY else PaintUiPalette.TEXT_SECONDARY,
             )
             GameUiPrimitives.drawCenteredText(
                 batch, font, layout, house.templateName.uppercase(),
-                bx, by + 40f, 0.30f,
+                bx, by + 46f, PaintTypography.BODY_SECONDARY,
                 if (unlocked) PaintUiPalette.TEXT_PRIMARY else PaintUiPalette.TEXT_SECONDARY,
             )
             val sub = when {
@@ -684,14 +603,14 @@ class PaintHudAndModals(
             }
             GameUiPrimitives.drawCenteredText(
                 batch, font, layout, sub,
-                bx, by + 18f, 0.28f,
+                bx, by + 22f, PaintTypography.BODY_SECONDARY,
                 if (cleared) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.TEXT_SECONDARY,
             )
         }
 
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "BACK",
-            tierBackBtn.x + tierBackBtn.w * 0.5f, tierBackBtn.y + 24f, 0.40f, PaintUiPalette.TEXT_PRIMARY,
+            ui.tierBackBtn.centerX, ui.tierBackBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -705,21 +624,20 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 390f, cy - 224f, 780f, 448f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_SUCCESS)
-
-        mottoBackBtn.set(cx - 110f, cardRect.y + 24f, 220f, 48f)
+        ui.computeMottoGallery(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_SUCCESS
+        )
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        for (t in 1..6) {
-            val ry = cardRect.y + 340f - (t - 1) * 48f
+        for (i in 0 until 6) {
+            val row = ui.mottoRowRects[i]
             GameUiPrimitives.drawRoundedRectFilled(
-                shapes, cardRect.x + 28f, ry, cardRect.w - 56f, 40f, 10f, PaintUiPalette.SURFACE_ELEVATED
+                shapes, row.x, row.y, row.w, row.h, 10f, PaintUiPalette.SURFACE_ELEVATED
             )
         }
-        GameUiPrimitives.drawButtonFilled(shapes, mottoBackBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.mottoBackBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         shapes.end()
 
         val unlockedTotal = engine.progress.mottoWordsUnlocked.count { it }
@@ -727,26 +645,26 @@ class PaintHudAndModals(
         batch.begin()
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "HIDDEN MOTTO GALLERY ($unlockedTotal / 48 WORDS)",
-            cx, cardRect.y + 412f, 0.46f, PaintUiPalette.TEXT_PRIMARY,
+            cx, ui.mottoTitleY, PaintTypography.WIDE_TITLE, PaintUiPalette.TEXT_PRIMARY,
         )
         for (t in 1..6) {
             val tierSpec = HouseCatalog.tierSpec(t)
-            val ry = cardRect.y + 360f - (t - 1) * 48f
+            val ry = ui.mottoRowRects[t - 1].centerY
             val words = (1..8).joinToString(" ") { h ->
                 if (engine.progress.isMottoWordUnlocked(t, h)) tierSpec.mottoWords[h - 1].uppercase() else "____"
             }
             GameUiPrimitives.drawLeftText(
                 batch, font, layout, "T$t:",
-                cardRect.x + 42f, ry, 0.34f, PaintUiPalette.ACCENT_WARN,
+                ui.mottoTagX, ry, PaintTypography.SECTION_HEADER, PaintUiPalette.ACCENT_WARN,
             )
             GameUiPrimitives.drawLeftText(
                 batch, font, layout, words,
-                cardRect.x + 86f, ry, 0.30f, PaintUiPalette.TEXT_PRIMARY,
+                ui.mottoWordsX, ry, PaintTypography.BODY_SECONDARY, PaintUiPalette.TEXT_PRIMARY,
             )
         }
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "BACK",
-            mottoBackBtn.x + mottoBackBtn.w * 0.5f, mottoBackBtn.y + 24f, 0.40f, PaintUiPalette.TEXT_PRIMARY,
+            ui.mottoBackBtn.centerX, ui.mottoBackBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -761,54 +679,58 @@ class PaintHudAndModals(
         worldH: Float,
     ) {
         val summary = engine.lastCompleteSummary ?: return
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 280f, cy - 180f, 560f, 360f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_SUCCESS)
-
-        nextHouseBtn.set(cx + 10f, cardRect.y + 28f, 236f, 52f)
-        completeMenuBtn.set(cx - 246f, cardRect.y + 30f, 236f, 48f)
+        ui.computeHouseComplete(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_SUCCESS
+        )
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawRoundedRectFilled(
-            shapes, cardRect.x + 28f, cardRect.y + 108f, cardRect.w - 56f, 64f, 12f, PaintUiPalette.SURFACE_ELEVATED
+            shapes,
+            ui.completeMottoBox.x, ui.completeMottoBox.y, ui.completeMottoBox.w, ui.completeMottoBox.h,
+            12f, PaintUiPalette.SURFACE_ELEVATED,
         )
-        GameUiPrimitives.drawButtonFilled(shapes, completeMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, nextHouseBtn, PaintUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.completeMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.nextHouseBtn, PaintUiPalette.ACCENT_SUCCESS)
         shapes.end()
 
         val font = sprites.font
         batch.begin()
         val heading = if (summary.isTierFinal) "TIER ${summary.tier} COMPLETE!" else "HOUSE CLEARED!"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, heading, cx, cardRect.y + 322f, 0.58f, PaintUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, heading, cx, ui.completeTitleY, PaintTypography.COMPLETE_TITLE, PaintUiPalette.ACCENT_SUCCESS
+        )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "T${summary.tier}-H${summary.houseIndex} ${summary.templateName.uppercase()}",
-            cx, cardRect.y + 284f, 0.34f, PaintUiPalette.TEXT_SECONDARY,
+            cx, ui.completeSubtitleY, PaintTypography.SECTION_HEADER, PaintUiPalette.TEXT_SECONDARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "TIME BONUS: +${summary.timeBonusScore} (${summary.timeRemainingSec}s)   +${summary.brushesEarned} BRUSHES",
-            cx, cardRect.y + 244f, 0.34f, PaintUiPalette.TEXT_PRIMARY,
+            cx, ui.completeBonusY, PaintTypography.BODY_SECONDARY, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "SCORE: ${summary.totalScore}",
-            cx, cardRect.y + 206f, 0.44f, PaintUiPalette.ACCENT_WARN,
+            cx, ui.completeScoreY, PaintTypography.SCORE_HIGHLIGHT, PaintUiPalette.ACCENT_WARN,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "MOTTO WORD UNLOCKED: \"${summary.revealedWord.uppercase()}\"",
-            cx, cardRect.y + 154f, 0.34f, PaintUiPalette.ACCENT_PRIMARY,
+            cx, ui.completeMottoHeaderY, PaintTypography.SECTION_HEADER, PaintUiPalette.ACCENT_PRIMARY,
         )
         val line = summary.fullMottoWords.indices.joinToString(" ") { idx ->
             if (summary.mottoRevealedMask.getOrElse(idx) { false }) summary.fullMottoWords[idx].uppercase() else "____"
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, line, cx, cardRect.y + 126f, 0.28f, PaintUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, line, cx, ui.completeMottoLineY, PaintTypography.BODY_SECONDARY, PaintUiPalette.TEXT_PRIMARY
+        )
 
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "MENU",
-            completeMenuBtn.x + completeMenuBtn.w * 0.5f, completeMenuBtn.y + 24f, 0.40f, PaintUiPalette.TEXT_PRIMARY,
+            ui.completeMenuBtn.centerX, ui.completeMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, if (summary.isTierFinal) "NEXT TIER" else "NEXT HOUSE",
-            nextHouseBtn.x + nextHouseBtn.w * 0.5f, nextHouseBtn.y + 26f, 0.42f, PaintUiPalette.TEXT_ON_ACCENT,
+            ui.nextHouseBtn.centerX, ui.nextHouseBtn.centerY, PaintTypography.CTA_CONFIRM, PaintUiPalette.TEXT_ON_ACCENT,
         )
         batch.end()
     }
@@ -822,34 +744,40 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 210f, cy - 170f, 420f, 340f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_PRIMARY)
-
-        resumeBtn.set(cx - 160f, cardRect.y + 210f, 320f, 52f)
-        pauseRestartBtn.set(cx - 160f, cardRect.y + 148f, 320f, 48f)
-        pauseSettingsBtn.set(cx - 160f, cardRect.y + 88f, 320f, 48f)
-        pauseMenuBtn.set(cx - 160f, cardRect.y + 28f, 320f, 48f)
+        ui.computePause(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
+        )
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawButtonFilled(shapes, resumeBtn, PaintUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawButtonFilled(shapes, pauseRestartBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, pauseSettingsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, pauseMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.resumeBtn, PaintUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.pauseRestartBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.pauseSettingsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.pauseMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         shapes.end()
 
         val font = sprites.font
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", cx, cardRect.y + 306f, 0.58f, PaintUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "PAUSED", cx, ui.pauseTitleY, PaintTypography.MODAL_TITLE, PaintUiPalette.TEXT_PRIMARY
+        )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "T${engine.selectedTier}-H${engine.selectedHouseIndex}  ${engine.paintedPercent}% PAINTED",
-            cx, cardRect.y + 276f, 0.32f, PaintUiPalette.TEXT_SECONDARY,
+            cx, ui.pauseSubtitleY, PaintTypography.SECTION_HEADER, PaintUiPalette.TEXT_SECONDARY,
         )
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESUME", cx, resumeBtn.y + 26f, 0.44f, PaintUiPalette.TEXT_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESTART HOUSE", cx, pauseRestartBtn.y + 24f, 0.38f, PaintUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", cx, pauseSettingsBtn.y + 24f, 0.38f, PaintUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", cx, pauseMenuBtn.y + 24f, 0.38f, PaintUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "RESUME", ui.resumeBtn.centerX, ui.resumeBtn.centerY, PaintTypography.CTA_PRIMARY, PaintUiPalette.TEXT_ON_ACCENT
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "RESTART HOUSE", ui.pauseRestartBtn.centerX, ui.pauseRestartBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "SETTINGS", ui.pauseSettingsBtn.centerX, ui.pauseSettingsBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "MAIN MENU", ui.pauseMenuBtn.centerX, ui.pauseMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
+        )
         batch.end()
     }
 
@@ -862,31 +790,38 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 210f, cy - 160f, 420f, 320f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_DANGER)
-
-        retryBtn.set(cx - 160f, cardRect.y + 92f, 320f, 52f)
-        gameOverMenuBtn.set(cx - 160f, cardRect.y + 30f, 320f, 48f)
+        ui.computeGameOver(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_DANGER
+        )
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawButtonFilled(shapes, retryBtn, PaintUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawButtonFilled(shapes, gameOverMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.retryBtn, PaintUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.gameOverMenuBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         shapes.end()
 
         val best = engine.progress.highScoreFor(engine.ruleset)
         val isNewBest = engine.score > 0 && engine.score >= best
         val font = sprites.font
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "GAME OVER", cx, cardRect.y + 282f, 0.58f, PaintUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SCORE: ${engine.score}", cx, cardRect.y + 234f, 0.44f, PaintUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "GAME OVER", cx, ui.gameOverTitleY, PaintTypography.MODAL_TITLE, PaintUiPalette.ACCENT_DANGER
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "SCORE: ${engine.score}", cx, ui.gameOverScoreY, PaintTypography.SCORE_HIGHLIGHT, PaintUiPalette.TEXT_PRIMARY
+        )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, if (isNewBest) "NEW BEST: $best!" else "BEST: $best",
-            cx, cardRect.y + 194f, 0.36f, if (isNewBest) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.TEXT_SECONDARY,
+            cx, ui.gameOverBestY, PaintTypography.SUBTITLE_EMPHASIS,
+            if (isNewBest) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.TEXT_SECONDARY,
         )
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PLAY AGAIN", cx, retryBtn.y + 26f, 0.44f, PaintUiPalette.TEXT_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", cx, gameOverMenuBtn.y + 24f, 0.38f, PaintUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "PLAY AGAIN", ui.retryBtn.centerX, ui.retryBtn.centerY, PaintTypography.CTA_PRIMARY, PaintUiPalette.TEXT_ON_ACCENT
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "MAIN MENU", ui.gameOverMenuBtn.centerX, ui.gameOverMenuBtn.centerY, PaintTypography.BUTTON_LABEL, PaintUiPalette.TEXT_PRIMARY
+        )
         batch.end()
     }
 
@@ -899,87 +834,81 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 370f, cy - 222f, 740f, 444f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_PRIMARY)
-
-        val colL = cx - 336f
-        val colR = cx + 12f
-        val btnW = 324f
-        musicStyleBtn.set(colL, cardRect.y + 300f, btnW, 48f)
-        soundBtn.set(colR, cardRect.y + 300f, btnW, 48f)
-        hapticsBtn.set(colL, cardRect.y + 234f, btnW, 48f)
-        controlsBtn.set(colR, cardRect.y + 234f, btnW, 48f)
-        reducedMotionBtn.set(colL, cardRect.y + 156f, btnW * 2f + 24f, 48f)
-        resetBtn.set(colL, cardRect.y + 92f, btnW, 48f)
-        settingsAboutBtn.set(colR, cardRect.y + 92f, btnW, 48f)
-        settingsCloseBtn.set(cx - 120f, cardRect.y + 26f, 240f, 48f)
+        ui.computeSettings(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
+        )
 
         val s = engine.progress.settings
         val sysReduced = buildInfo.systemReducedMotionProvider()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(
-            shapes, musicStyleBtn,
+            shapes, ui.musicStyleBtn,
             if (s.musicStyle != MusicStyle.OFF) PaintUiPalette.SURFACE_ELEVATED else PaintUiPalette.BG_CANVAS,
             PaintUiPalette.ACCENT_PRIMARY,
         )
         GameUiPrimitives.drawButtonFilled(
-            shapes, soundBtn, PaintUiPalette.SURFACE_ELEVATED,
+            shapes, ui.soundBtn, PaintUiPalette.SURFACE_ELEVATED,
             if (s.soundEnabled) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.BORDER_SUBTLE,
         )
         GameUiPrimitives.drawButtonFilled(
-            shapes, hapticsBtn, PaintUiPalette.SURFACE_ELEVATED,
+            shapes, ui.hapticsBtn, PaintUiPalette.SURFACE_ELEVATED,
             if (s.hapticsEnabled) PaintUiPalette.ACCENT_SUCCESS else PaintUiPalette.BORDER_SUBTLE,
         )
-        GameUiPrimitives.drawButtonFilled(shapes, controlsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.controlsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawButtonFilled(
-            shapes, reducedMotionBtn, PaintUiPalette.SURFACE_ELEVATED,
+            shapes, ui.reducedMotionBtn, PaintUiPalette.SURFACE_ELEVATED,
             if (s.reducedMotion || sysReduced) PaintUiPalette.ACCENT_WARN else PaintUiPalette.BORDER_SUBTLE,
         )
-        GameUiPrimitives.drawButtonFilled(shapes, resetBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawButtonFilled(shapes, settingsAboutBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, settingsCloseBtn, PaintUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.resetBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.settingsAboutBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.settingsCloseBtn, PaintUiPalette.ACCENT_PRIMARY)
         shapes.end()
 
         val font = sprites.font
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", cx, cardRect.y + 412f, 0.54f, PaintUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "AUDIO, CLASSICAL MUSIC & CONTROLS", colL, cardRect.y + 368f, 0.30f, PaintUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "SETTINGS", cx, ui.settingsTitleY, PaintTypography.MODAL_TITLE, PaintUiPalette.TEXT_PRIMARY
+        )
+        GameUiPrimitives.drawLeftText(
+            batch, font, layout, "AUDIO, CLASSICAL MUSIC & CONTROLS",
+            ui.settingsHeaderX, ui.settingsHeaderY, PaintTypography.SECTION_HEADER, PaintUiPalette.TEXT_SECONDARY,
+        )
 
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "MUSIC: ${s.musicStyle.label.uppercase()}",
-            musicStyleBtn.x + musicStyleBtn.w * 0.5f, musicStyleBtn.y + 24f, 0.30f, PaintUiPalette.TEXT_PRIMARY,
+            ui.musicStyleBtn.centerX, ui.musicStyleBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "SFX: ${if (s.soundEnabled) "ON" else "OFF"}",
-            soundBtn.x + soundBtn.w * 0.5f, soundBtn.y + 24f, 0.34f, PaintUiPalette.TEXT_PRIMARY,
+            ui.soundBtn.centerX, ui.soundBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "HAPTICS: ${if (s.hapticsEnabled) "ON" else "OFF"}",
-            hapticsBtn.x + hapticsBtn.w * 0.5f, hapticsBtn.y + 24f, 0.34f, PaintUiPalette.TEXT_PRIMARY,
+            ui.hapticsBtn.centerX, ui.hapticsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         val layoutShort = if (s.controlLayout == ControlLayout.LEFT_DPAD_RIGHT_ACTION) "LEFT D-PAD" else "RIGHT D-PAD"
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "TOUCH: $layoutShort",
-            controlsBtn.x + controlsBtn.w * 0.5f, controlsBtn.y + 24f, 0.34f, PaintUiPalette.TEXT_PRIMARY,
+            ui.controlsBtn.centerX, ui.controlsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         val rmText = if (sysReduced) "REDUCED MOTION: ON (SYSTEM)" else "REDUCED MOTION: ${if (s.reducedMotion) "ON" else "OFF"}"
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, rmText,
-            reducedMotionBtn.x + reducedMotionBtn.w * 0.5f, reducedMotionBtn.y + 24f, 0.34f, PaintUiPalette.TEXT_PRIMARY,
+            ui.reducedMotionBtn.centerX, ui.reducedMotionBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "RESET PROGRESS",
-            resetBtn.x + resetBtn.w * 0.5f, resetBtn.y + 24f, 0.34f, PaintUiPalette.ACCENT_DANGER,
+            ui.resetBtn.centerX, ui.resetBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.ACCENT_DANGER,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "ABOUT PAINT PANIC",
-            settingsAboutBtn.x + settingsAboutBtn.w * 0.5f, settingsAboutBtn.y + 24f, 0.34f, PaintUiPalette.TEXT_PRIMARY,
+            ui.settingsAboutBtn.centerX, ui.settingsAboutBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "DONE",
-            settingsCloseBtn.x + settingsCloseBtn.w * 0.5f, settingsCloseBtn.y + 24f, 0.42f, PaintUiPalette.TEXT_ON_ACCENT,
+            ui.settingsCloseBtn.centerX, ui.settingsCloseBtn.centerY, PaintTypography.CTA_CONFIRM, PaintUiPalette.TEXT_ON_ACCENT,
         )
         batch.end()
     }
@@ -992,26 +921,34 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 220f, cy - 125f, 440f, 250f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_DANGER)
-
-        resetCancelBtn.set(cx - 190f, cardRect.y + 28f, 180f, 48f)
-        resetConfirmBtn.set(cx + 10f, cardRect.y + 28f, 180f, 48f)
+        ui.computeResetConfirm(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_DANGER
+        )
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawButtonFilled(shapes, resetCancelBtn, PaintUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawButtonFilled(shapes, resetConfirmBtn, PaintUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.resetCancelBtn, PaintUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.resetConfirmBtn, PaintUiPalette.ACCENT_DANGER)
         shapes.end()
 
         val font = sprites.font
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET ALL PROGRESS?", cx, cardRect.y + 206f, 0.46f, PaintUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CLEARS HIGH SCORES, UNLOCKS,", cx, cardRect.y + 154f, 0.32f, PaintUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "AND MOTTO WORDS.", cx, cardRect.y + 124f, 0.32f, PaintUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CANCEL", resetCancelBtn.x + 90f, resetCancelBtn.y + 24f, 0.38f, PaintUiPalette.TEXT_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET", resetConfirmBtn.x + 90f, resetConfirmBtn.y + 24f, 0.38f, PaintUiPalette.TEXT_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "RESET ALL PROGRESS?", cx, ui.resetTitleY, PaintTypography.WIDE_TITLE, PaintUiPalette.ACCENT_DANGER
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "CLEARS HIGH SCORES, UNLOCKS,", cx, ui.resetBodyLine1Y, PaintTypography.SECTION_HEADER, PaintUiPalette.TEXT_PRIMARY
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "AND MOTTO WORDS.", cx, ui.resetBodyLine2Y, PaintTypography.SECTION_HEADER, PaintUiPalette.TEXT_PRIMARY
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "CANCEL", ui.resetCancelBtn.centerX, ui.resetCancelBtn.centerY, PaintTypography.CTA_DIALOG, PaintUiPalette.TEXT_ON_ACCENT
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "RESET", ui.resetConfirmBtn.centerX, ui.resetConfirmBtn.centerY, PaintTypography.CTA_DIALOG, PaintUiPalette.TEXT_ON_ACCENT
+        )
         batch.end()
     }
 
@@ -1023,60 +960,64 @@ class PaintHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 260f, cy - 196f, 520f, 392f)
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, PaintUiPalette.ACCENT_PRIMARY)
+        ui.computeAbout(leftX, bottomY, worldW, worldH)
+        val cx = ui.cardRect.centerX
+        GameUiPrimitives.drawModalBackdropAndCard(
+            shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
+        )
 
-        privacyBtn.set(cx - 224f, cardRect.y + 94f, 214f, 48f)
-        rateBtn.set(cx + 10f, cardRect.y + 94f, 214f, 48f)
-        aboutCloseBtn.set(cx - 110f, cardRect.y + 28f, 220f, 48f)
-
-        val trustPillW = 428f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawRoundedRectFilled(
-            shapes, cx - trustPillW * 0.5f, cardRect.y + 194f, trustPillW, 34f, 17f, PaintUiPalette.SURFACE_ELEVATED
+            shapes,
+            ui.aboutTrustPill.x, ui.aboutTrustPill.y, ui.aboutTrustPill.w, ui.aboutTrustPill.h,
+            ui.aboutTrustPill.h * 0.5f, PaintUiPalette.SURFACE_ELEVATED,
         )
-        GameUiPrimitives.drawButtonFilled(shapes, privacyBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, rateBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
-        GameUiPrimitives.drawButtonFilled(shapes, aboutCloseBtn, PaintUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.privacyBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.rateBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        GameUiPrimitives.drawButtonFilled(shapes, ui.aboutCloseBtn, PaintUiPalette.ACCENT_PRIMARY)
         shapes.end()
 
         val font = sprites.font
         batch.begin()
         val logoTex = sprites.happyPuppyLogo
-        val logoH = 56f
+        val logoH = ui.aboutLogoH
         val logoW = logoTex.width * (logoH / logoTex.height.toFloat())
-        batch.draw(logoTex, cx - logoW * 0.5f, cardRect.y + 314f, logoW, logoH)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAINT PANIC", cx, cardRect.y + 292f, 0.50f, PaintUiPalette.TEXT_PRIMARY)
+        batch.draw(logoTex, cx - logoW * 0.5f, ui.aboutLogoY, logoW, logoH)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "PAINT PANIC", cx, ui.aboutAppNameY, PaintTypography.ABOUT_APP_NAME, PaintUiPalette.TEXT_PRIMARY
+        )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode}) - HAPPY PUPPY APPS",
-            cx, cardRect.y + 256f, 0.30f, PaintUiPalette.TEXT_SECONDARY,
+            cx, ui.aboutVersionY, PaintTypography.SECTION_HEADER, PaintUiPalette.TEXT_SECONDARY,
         )
         val trustText = "OFFLINE - AD-FREE - NO DATA COLLECTED"
-        val trustMaxW = trustPillW - 24f
-        font.data.setScale(0.28f)
+        val trustMaxW = ui.aboutTrustPill.w - 24f
+        font.data.setScale(PaintTypography.BODY_SECONDARY)
         layout.setText(font, trustText)
-        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) 0.28f * (trustMaxW / layout.width) else 0.28f
+        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) {
+            PaintTypography.BODY_SECONDARY * (trustMaxW / layout.width)
+        } else {
+            PaintTypography.BODY_SECONDARY
+        }
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, trustText,
-            cx, cardRect.y + 211f, trustScale, PaintUiPalette.ACCENT_SUCCESS,
+            cx, ui.aboutTrustPill.centerY, trustScale, PaintUiPalette.ACCENT_SUCCESS,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "INSPIRED BY 1983 BRISTLES & TCHAIKOVSKY",
-            cx, cardRect.y + 168f, 0.28f, PaintUiPalette.TEXT_SECONDARY,
+            cx, ui.aboutFooterY, PaintTypography.BODY_SECONDARY, PaintUiPalette.TEXT_SECONDARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "PRIVACY POLICY",
-            privacyBtn.x + privacyBtn.w * 0.5f, privacyBtn.y + 24f, 0.32f, PaintUiPalette.TEXT_PRIMARY,
+            ui.privacyBtn.centerX, ui.privacyBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "RATE ON PLAY",
-            rateBtn.x + rateBtn.w * 0.5f, rateBtn.y + 24f, 0.32f, PaintUiPalette.TEXT_PRIMARY,
+            ui.rateBtn.centerX, ui.rateBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "CLOSE",
-            aboutCloseBtn.x + aboutCloseBtn.w * 0.5f, aboutCloseBtn.y + 24f, 0.40f, PaintUiPalette.TEXT_ON_ACCENT,
+            ui.aboutCloseBtn.centerX, ui.aboutCloseBtn.centerY, PaintTypography.CTA_CONFIRM, PaintUiPalette.TEXT_ON_ACCENT,
         )
         batch.end()
     }
