@@ -27,6 +27,7 @@ import com.happypuppy.paintpanic.ui.AppBuildInfo
 import com.happypuppy.paintpanic.ui.HudAction
 import com.happypuppy.paintpanic.ui.ModalOverlay
 import com.happypuppy.paintpanic.ui.PaintHudAndModals
+import com.happypuppy.paintpanic.ui.SafeAreaInsets
 import com.happypuppy.paintpanic.ui.StartupSplashController
 import kotlin.math.abs
 
@@ -39,6 +40,7 @@ class PaintPanicGdxGame(
     private val onRateApp: () -> Unit = {},
     private val onPrivacyPolicy: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
+    private val readSafeAreaPixels: (IntArray) -> Unit = { it.fill(0) },
 ) : ApplicationAdapter() {
 
     private lateinit var viewport: ExtendViewport
@@ -54,6 +56,9 @@ class PaintPanicGdxGame(
     private lateinit var engine: PaintEngine
     private val splashController = StartupSplashController()
     private val inputLayout = GlyphLayout()
+    private val emptyInput = InputSnapshot()
+    private val safeInsetsPx = IntArray(4)
+    private val safeInsets = SafeAreaInsets()
 
     private var notifiedFirstFrame = false
 
@@ -233,11 +238,12 @@ class PaintPanicGdxGame(
 
     override fun render() {
         val rawDt = Gdx.graphics.deltaTime
-        val effectiveReduced = engine.progress.settings.reducedMotion || buildInfo.systemReducedMotionProvider()
+        val sysReduced = buildInfo.systemReducedMotionProvider()
+        val effectiveReduced = engine.progress.settings.reducedMotion || sysReduced
 
         if (splashController.isActive) {
             splashController.step(rawDt, effectiveReduced)
-            if (!splashController.isActive) {
+            if (!splashController.isActive || splashController.isRevealingUnderlying) {
                 engine.finishIntro()
             }
         }
@@ -247,7 +253,19 @@ class PaintPanicGdxGame(
         val worldW = viewport.worldWidth
         val worldH = viewport.worldHeight
 
-        inputController.updateLayout(leftX, bottomY, worldW, engine.progress.settings.controlLayout)
+        readSafeAreaPixels(safeInsetsPx)
+        safeInsets.setFromPixels(
+            leftPx = safeInsetsPx[0],
+            rightPx = safeInsetsPx[1],
+            topPx = safeInsetsPx[2],
+            bottomPx = safeInsetsPx[3],
+            screenW = viewport.screenWidth,
+            screenH = viewport.screenHeight,
+            worldW = worldW,
+            worldH = worldH,
+        )
+
+        inputController.updateLayout(leftX, bottomY, worldW, engine.progress.settings.controlLayout, safeInsets)
 
         // Simulation step
         if (!splashController.isActive && engine.phase == GamePhase.PLAYING && !hud.isBlockingGameplayInput) {
@@ -261,7 +279,7 @@ class PaintPanicGdxGame(
                 inputController.clearAll()
             }
         } else if (!splashController.isActive && engine.phase == GamePhase.PLAYING) {
-            engine.step(0f, InputSnapshot())
+            engine.step(0f, emptyInput)
         }
 
         backdropRenderer.step(rawDt.coerceAtMost(0.05f), effectiveReduced)
@@ -294,13 +312,13 @@ class PaintPanicGdxGame(
         if (drawUnderlying) {
             backdropRenderer.draw(batch, shapes, engine.house.backdropKey, leftX, bottomY, worldW, worldH)
             houseRenderer.draw(batch, shapes, engine, sprites.font)
-            hud.drawTopHud(shapes, batch, engine, leftX, bottomY, worldW, worldH)
+            hud.drawTopHud(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets)
 
             if (engine.phase == GamePhase.PLAYING && !hud.isBlockingGameplayInput) {
                 val useReady = isUseHighlighted()
                 inputController.draw(shapes, batch, sprites.font, inputLayout, useReady)
             }
-            hud.drawOverlays(shapes, batch, engine, leftX, bottomY, worldW, worldH)
+            hud.drawOverlays(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets, sysReduced)
         }
 
         if (splashController.isActive) {

@@ -23,6 +23,7 @@ object MovementAndHazards {
     const val PIPE_CYCLE_SEC = PIPE_IDLE_SEC + PIPE_TELEGRAPH_SEC + PIPE_ACTIVE_SEC
     const val PIPE_JUMP_CLEAR_HEIGHT = 22f
     const val PIPE_STUN_SEC = 0.75f
+    const val PIPE_GRACE_SEC = 0.65f
 
     const val SHAFT_FALL_HALF_W_RATIO = 0.42f
     const val CAB_ALIGN_TOLERANCE = 16f
@@ -257,14 +258,23 @@ object MovementAndHazards {
         if (player.grounded && (abs(input.moveY) > 0.25f || player.climbBufferTimer > 0f)) {
             val wantUp = input.moveY > 0.25f
             val wantDown = input.moveY < -0.25f
-            val candidate = house.ladders
-                .filter { l ->
-                    player.floorIndex in l.bottomFloor..l.topFloor &&
-                        abs(player.x - l.x) <= snapTol &&
+            var candidate: LadderDef? = null
+            var bestDist = Float.MAX_VALUE
+            val ladders = house.ladders
+            for (i in ladders.indices) {
+                val l = ladders[i]
+                if (player.floorIndex in l.bottomFloor..l.topFloor) {
+                    val dist = abs(player.x - l.x)
+                    if (dist <= snapTol &&
                         ((wantUp && player.floorIndex < l.topFloor) ||
-                            (wantDown && player.floorIndex > l.bottomFloor))
+                            (wantDown && player.floorIndex > l.bottomFloor)) &&
+                        dist < bestDist
+                    ) {
+                        bestDist = dist
+                        candidate = l
+                    }
                 }
-                .minByOrNull { abs(player.x - it.x) }
+            }
             if (candidate != null) {
                 player.x = candidate.x
                 player.onLadderId = candidate.id
@@ -346,22 +356,26 @@ object MovementAndHazards {
             }
         }
 
-        // Steam pipe hazard collision
-        for (pipe in pipes) {
-            if (pipe.def.floorIndex == player.floorIndex &&
-                pipe.phase == SteamPipePhase.ACTIVE &&
-                abs(player.x - pipe.def.x) <= 16f &&
-                player.y < floor.y + PIPE_JUMP_CLEAR_HEIGHT
-            ) {
-                player.stunTimer = PIPE_STUN_SEC
-                player.vy = 0f
-                player.y = floor.y
-                player.grounded = true
-                player.anim = PlayerAnim.STUN
-                onComboBreak()
-                events.add(GameEvent.SteamTrip(pipe.def.x, floor.y))
-                player.animTime += dt
-                return
+        // Steam pipe hazard collision (gated on invulnTimer to prevent inescapable double stun-lock)
+        if (player.invulnTimer <= 0f) {
+            for (i in pipes.indices) {
+                val pipe = pipes[i]
+                if (pipe.def.floorIndex == player.floorIndex &&
+                    pipe.phase == SteamPipePhase.ACTIVE &&
+                    abs(player.x - pipe.def.x) <= 16f &&
+                    player.y < floor.y + PIPE_JUMP_CLEAR_HEIGHT
+                ) {
+                    player.stunTimer = PIPE_STUN_SEC
+                    player.invulnTimer = maxOf(player.invulnTimer, PIPE_STUN_SEC + PIPE_GRACE_SEC)
+                    player.vy = 0f
+                    player.y = floor.y
+                    player.grounded = true
+                    player.anim = PlayerAnim.STUN
+                    onComboBreak()
+                    events.add(GameEvent.SteamTrip(pipe.def.x, floor.y))
+                    player.animTime += dt
+                    return
+                }
             }
         }
 

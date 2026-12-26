@@ -316,10 +316,16 @@ data class PickupState(
 )
 
 data class InputSnapshot(
-    val moveX: Float = 0f,
-    val moveY: Float = 0f,
-    val jumpPressed: Boolean = false,
-    val usePressed: Boolean = false,
+    var moveX: Float = 0f,
+    var moveY: Float = 0f,
+    var jumpPressed: Boolean = false,
+    var usePressed: Boolean = false,
+)
+
+data class PickupSpawnState(
+    var rollerSpawnTimer: Float = 6.5f,
+    var caneSpawnTimer: Float = 3.5f,
+    var nextPickupId: Int = 1,
 )
 
 sealed interface GameEvent {

@@ -16,6 +16,7 @@ import com.happypuppy.paintpanic.ui.HitRect
 import com.happypuppy.paintpanic.ui.PaintTypography
 import com.happypuppy.paintpanic.ui.PaintUiLayout
 import com.happypuppy.paintpanic.ui.PaintUiPalette
+import com.happypuppy.paintpanic.ui.SafeAreaInsets
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -47,6 +48,7 @@ class PaintInputController {
     val useBtn: HitRect
         get() = uiLayout.useBtn
     private val scratchVec = Vector2()
+    private val scratchInput = InputSnapshot()
 
     private var dpadCenterX: Float = 86f
     private var dpadCenterY: Float = 88f
@@ -64,9 +66,10 @@ class PaintInputController {
         bottomY: Float,
         worldW: Float,
         layout: ControlLayout,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
     ) {
         uiLayout.dpadRadius = dpadRadius
-        uiLayout.computeControls(leftX, bottomY, worldW, layout)
+        uiLayout.computeControls(leftX, bottomY, worldW, layout, safeInsets)
         dpadCenterX = uiLayout.dpadCenterX
         dpadCenterY = uiLayout.dpadCenterY
     }
@@ -171,12 +174,11 @@ class PaintInputController {
         jumpJustPressed = false
         useJustPressed = false
 
-        return InputSnapshot(
-            moveX = kx.coerceIn(-1f, 1f),
-            moveY = ky.coerceIn(-1f, 1f),
-            jumpPressed = jumpNow,
-            usePressed = useNow,
-        )
+        scratchInput.moveX = kx.coerceIn(-1f, 1f)
+        scratchInput.moveY = ky.coerceIn(-1f, 1f)
+        scratchInput.jumpPressed = jumpNow
+        scratchInput.usePressed = useNow
+        return scratchInput
     }
 
     fun draw(

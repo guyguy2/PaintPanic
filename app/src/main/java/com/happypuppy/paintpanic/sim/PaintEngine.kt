@@ -54,12 +54,33 @@ class PaintEngine(
     private val rng = SplitMix64(seed)
     private var accumulator: Float = 0f
     private var sonarTimer: Float = 0.8f
-    private var rollerSpawnTimer: Float = 7.5f
-    private var caneSpawnTimer: Float = 4.0f
-    private var nextPickupId: Int = 1
+    private val pickupSpawnState = PickupSpawnState(
+        rollerSpawnTimer = 7.5f,
+        caneSpawnTimer = 4.0f,
+        nextPickupId = 1,
+    )
     private var brushLostStingerTimer: Float = 0f
     private var lastUrgentSecond: Int = -1
     private val eventQueue = mutableListOf<GameEvent>()
+
+    private var houseStartScore: Int = 0
+    private var houseStartBrushes: Int = PaintWorld.START_BRUSHES
+    private var pendingJumpPressed: Boolean = false
+    private var pendingUsePressed: Boolean = false
+    private val stepInput = InputSnapshot()
+
+    private val onBrushLostCallback: () -> Unit = { handleBrushLost() }
+    private val onComboBreakCallback: () -> Unit = { roomCombo = 0 }
+    private val onPaintingScoreCallback: (Int) -> Unit = { pts ->
+        val mult = if (ruleset == Ruleset.ARCADE_16BIT && pts == PaintWorld.ROOM_BONUS_SCORE) {
+            roomCombo++
+            1 + (roomCombo - 1).coerceAtMost(2)
+        } else {
+            1
+        }
+        score += pts * mult
+    }
+    private val onEnemyScoreCallback: (Int) -> Unit = { pts -> score += pts }
 
     fun finishIntro() {
         if (phase == GamePhase.INTRO) {
@@ -79,18 +100,21 @@ class PaintEngine(
     }
 
     fun returnToMenu() {
+        clearPendingInput()
         phase = GamePhase.READY
         activeMusicCue = MusicCue.OVERTURE
     }
 
     fun pauseGame() {
         if (phase == GamePhase.PLAYING) {
+            clearPendingInput()
             phase = GamePhase.PAUSED
         }
     }
 
     fun resumeGame() {
         if (phase == GamePhase.PAUSED) {
+            clearPendingInput()
             phase = GamePhase.PLAYING
         }
     }
@@ -105,12 +129,22 @@ class PaintEngine(
         selectedCrew = chosenCrew
         score = 0
         brushes = PaintWorld.START_BRUSHES
+        houseStartScore = 0
+        houseStartBrushes = PaintWorld.START_BRUSHES
         loadHouse(tier, houseIndex)
         phase = GamePhase.PLAYING
     }
 
     fun restartCurrentHouse() {
-        brushes = PaintWorld.START_BRUSHES.coerceAtLeast(brushes)
+        if (phase == GamePhase.GAME_OVER) {
+            score = 0
+            brushes = PaintWorld.START_BRUSHES
+            houseStartScore = 0
+            houseStartBrushes = PaintWorld.START_BRUSHES
+        } else {
+            score = houseStartScore
+            brushes = houseStartBrushes
+        }
         loadHouse(selectedTier, selectedHouseIndex)
         phase = GamePhase.PLAYING
     }
@@ -118,6 +152,8 @@ class PaintEngine(
     fun advanceNextHouse() {
         val nextH = if (selectedHouseIndex < 8) selectedHouseIndex + 1 else 1
         val nextT = if (selectedHouseIndex < 8) selectedTier else (selectedTier % 6) + 1
+        houseStartScore = score
+        houseStartBrushes = brushes
         loadHouse(nextT, nextH)
         phase = GamePhase.PLAYING
     }
@@ -133,11 +169,18 @@ class PaintEngine(
     }
 
     fun resetProgressData() {
+        score = 0
+        houseStartScore = 0
         progress = PersistedProgress(
             selectedRuleset = ruleset,
             selectedCrew = selectedCrew,
             settings = progress.settings,
         )
+    }
+
+    private fun clearPendingInput() {
+        pendingJumpPressed = false
+        pendingUsePressed = false
     }
 
     fun loadHouse(tier: Int, houseIndex: Int) {
@@ -148,9 +191,10 @@ class PaintEngine(
         timeRemaining = house.timeLimitSec
         roomCombo = 0
         accumulator = 0f
+        clearPendingInput()
         sonarTimer = 0.8f
-        rollerSpawnTimer = 6.5f
-        caneSpawnTimer = 3.5f
+        pickupSpawnState.rollerSpawnTimer = 6.5f
+        pickupSpawnState.caneSpawnTimer = 3.5f
         brushLostStingerTimer = 0f
         lastUrgentSecond = -1
         completedRooms.clear()
@@ -240,21 +284,31 @@ class PaintEngine(
     fun step(rawDt: Float, input: InputSnapshot): List<GameEvent> {
         eventQueue.clear()
         if (phase != GamePhase.PLAYING) {
+            clearPendingInput()
             updateMusicCue()
-            return emptyList()
+            return eventQueue
         }
+
+        if (input.jumpPressed) pendingJumpPressed = true
+        if (input.usePressed) pendingUsePressed = true
 
         val clampedDt = min(rawDt.coerceAtLeast(0f), PaintWorld.MAX_DT)
         accumulator += clampedDt
         var substeps = 0
         while (accumulator >= PaintWorld.FIXED_STEP && substeps < PaintWorld.MAX_SUBSTEPS) {
-            stepFixed(PaintWorld.FIXED_STEP, input)
+            stepInput.moveX = input.moveX
+            stepInput.moveY = input.moveY
+            stepInput.jumpPressed = pendingJumpPressed
+            stepInput.usePressed = pendingUsePressed
+            pendingJumpPressed = false
+            pendingUsePressed = false
+            stepFixed(PaintWorld.FIXED_STEP, stepInput)
             accumulator -= PaintWorld.FIXED_STEP
             substeps++
             if (phase != GamePhase.PLAYING) break
         }
         updateMusicCue()
-        return eventQueue.toList()
+        return eventQueue
     }
 
     private fun stepFixed(dt: Float, input: InputSnapshot) {
@@ -279,8 +333,8 @@ class PaintEngine(
             pipes = pipes,
             input = input,
             events = eventQueue,
-            onBrushLost = ::handleBrushLost,
-            onComboBreak = { roomCombo = 0 },
+            onBrushLost = onBrushLostCallback,
+            onComboBreak = onComboBreakCallback,
         )
 
         sonarTimer = PaintingSystem.stepPainting(
@@ -292,18 +346,10 @@ class PaintEngine(
             input = input,
             sonarTimer = sonarTimer,
             events = eventQueue,
-            onScore = { pts ->
-                val mult = if (ruleset == Ruleset.ARCADE_16BIT && pts == PaintWorld.ROOM_BONUS_SCORE) {
-                    roomCombo++
-                    1 + (roomCombo - 1).coerceAtMost(2)
-                } else {
-                    1
-                }
-                score += pts * mult
-            },
+            onScore = onPaintingScoreCallback,
         )
 
-        val (nextR, nextC, nextId) = EnemyAndTrapAi.stepEnemiesAndPickups(
+        EnemyAndTrapAi.stepEnemiesAndPickups(
             dt = dt,
             ruleset = ruleset,
             house = house,
@@ -315,17 +361,12 @@ class PaintEngine(
             pickups = pickups,
             input = input,
             rng = rng,
-            rollerSpawnTimer = rollerSpawnTimer,
-            caneSpawnTimer = caneSpawnTimer,
-            nextPickupId = nextPickupId,
+            spawnState = pickupSpawnState,
             events = eventQueue,
-            onBrushLost = ::handleBrushLost,
-            onScore = { pts -> score += pts },
-            onComboBreak = { roomCombo = 0 },
+            onBrushLost = onBrushLostCallback,
+            onScore = onEnemyScoreCallback,
+            onComboBreak = onComboBreakCallback,
         )
-        rollerSpawnTimer = nextR
-        caneSpawnTimer = nextC
-        nextPickupId = nextId
 
         if (brushes <= 0 || timeRemaining <= 0f) {
             triggerGameOver()
@@ -410,7 +451,14 @@ class PaintEngine(
             GamePhase.HOUSE_COMPLETE, GamePhase.TIER_COMPLETE -> MusicCue.FANFARE
             GamePhase.PAUSED, GamePhase.GAME_OVER -> activeMusicCue
             GamePhase.PLAYING -> {
-                val betsyActive = enemies.any { it.kind == EnemyKind.BETSY_IMP && !it.isIncapacitated }
+                var betsyActive = false
+                for (i in enemies.indices) {
+                    val e = enemies[i]
+                    if (e.kind == EnemyKind.BETSY_IMP && !e.isIncapacitated) {
+                        betsyActive = true
+                        break
+                    }
+                }
                 when {
                     brushLostStingerTimer > 0f || timeRemaining <= 30f -> MusicCue.TREPAK
                     betsyActive -> MusicCue.CHINESE

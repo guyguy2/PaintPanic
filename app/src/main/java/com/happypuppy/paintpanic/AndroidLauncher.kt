@@ -20,6 +20,21 @@ class AndroidLauncher : AndroidApplication() {
     @Volatile
     private var firstFrameRendered: Boolean = false
 
+    @Volatile
+    private var cachedSystemReducedMotion: Boolean = false
+
+    @Volatile
+    private var safeInsetLeftPx: Int = 0
+
+    @Volatile
+    private var safeInsetRightPx: Int = 0
+
+    @Volatile
+    private var safeInsetTopPx: Int = 0
+
+    @Volatile
+    private var safeInsetBottomPx: Int = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         val splashStartMs = SystemClock.uptimeMillis()
@@ -27,6 +42,7 @@ class AndroidLauncher : AndroidApplication() {
             !firstFrameRendered && (SystemClock.uptimeMillis() - splashStartMs) < SPLASH_MAX_HOLD_MS
         }
         super.onCreate(savedInstanceState)
+        cachedSystemReducedMotion = readSystemReducedMotion()
         configureEdgeToEdgeSystemBars()
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false
@@ -37,11 +53,53 @@ class AndroidLauncher : AndroidApplication() {
             PaintPanicGdxGame(
                 buildInfo = readBuildInfo(),
                 onRateApp = { openUrl("market://details?id=$packageName", "https://play.google.com/store/apps/details?id=$packageName") },
-                onPrivacyPolicy = { openUrl("https://happypuppyapps.com/privacy", "https://happypuppyapps.com/privacy") },
+                onPrivacyPolicy = { openUrl(PRIVACY_POLICY_URL, PRIVACY_POLICY_URL) },
                 onFirstFrameRendered = { firstFrameRendered = true },
+                readSafeAreaPixels = ::copySafeAreaPixels,
             ),
             config,
         )
+        registerSafeAreaInsetsListener()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cachedSystemReducedMotion = readSystemReducedMotion()
+    }
+
+    private fun registerSafeAreaInsetsListener() {
+        val decor = window.decorView
+        decor.setOnApplyWindowInsetsListener { view, insets ->
+            updateSafeAreaInsets(insets)
+            view.onApplyWindowInsets(insets)
+        }
+        decor.rootWindowInsets?.let { updateSafeAreaInsets(it) }
+        decor.requestApplyInsets()
+    }
+
+    private fun updateSafeAreaInsets(insets: WindowInsets) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cutout = insets.getInsets(WindowInsets.Type.displayCutout())
+            val mandatoryGestures = insets.getInsets(WindowInsets.Type.mandatorySystemGestures())
+            safeInsetLeftPx = cutout.left
+            safeInsetRightPx = cutout.right
+            safeInsetTopPx = cutout.top
+            safeInsetBottomPx = maxOf(cutout.bottom, mandatoryGestures.bottom)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            @Suppress("DEPRECATION")
+            val cutout = insets.displayCutout
+            safeInsetLeftPx = cutout?.safeInsetLeft ?: 0
+            safeInsetRightPx = cutout?.safeInsetRight ?: 0
+            safeInsetTopPx = cutout?.safeInsetTop ?: 0
+            safeInsetBottomPx = cutout?.safeInsetBottom ?: 0
+        }
+    }
+
+    private fun copySafeAreaPixels(out: IntArray) {
+        out[0] = safeInsetLeftPx
+        out[1] = safeInsetRightPx
+        out[2] = safeInsetTopPx
+        out[3] = safeInsetBottomPx
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -113,8 +171,8 @@ class AndroidLauncher : AndroidApplication() {
         return AppBuildInfo(
             versionName = vName,
             versionCode = vCode,
-            systemReducedMotion = readSystemReducedMotion(),
-            systemReducedMotionProvider = ::readSystemReducedMotion,
+            systemReducedMotion = cachedSystemReducedMotion,
+            systemReducedMotionProvider = { cachedSystemReducedMotion },
         )
     }
 
@@ -133,5 +191,6 @@ class AndroidLauncher : AndroidApplication() {
 
     companion object {
         private const val SPLASH_MAX_HOLD_MS = 1_200L
+        private const val PRIVACY_POLICY_URL = "https://guyguy2.github.io/PaintPanic/privacy.html"
     }
 }

@@ -184,4 +184,84 @@ class PaintingAndTwistsTest {
         engine.resumeGame()
         assertEquals(GamePhase.PLAYING, engine.phase)
     }
+
+    @Test
+    fun restartAfterGameOverResetsScoreAndBrushes() {
+        val engine = PaintEngine()
+        engine.startNewCampaign(tier = 1, houseIndex = 1)
+        engine.enemies.clear()
+
+        // Score points on floor 0
+        repeat(60) {
+            engine.step(PaintWorld.FIXED_STEP, InputSnapshot(moveX = 1f))
+        }
+        assertTrue("Expected positive score before game over", engine.score > 0)
+
+        // Expire clock to trigger GAME_OVER
+        var steps = 0
+        while (engine.phase == GamePhase.PLAYING && steps < 10_000) {
+            engine.step(0.05f, InputSnapshot())
+            steps++
+        }
+        assertEquals(GamePhase.GAME_OVER, engine.phase)
+
+        // PLAY AGAIN must reset score to 0 and brushes to START_BRUSHES
+        engine.restartCurrentHouse()
+        assertEquals(GamePhase.PLAYING, engine.phase)
+        assertEquals(0, engine.score)
+        assertEquals(PaintWorld.START_BRUSHES, engine.brushes)
+    }
+
+    @Test
+    fun pauseRestartHouseRevertsScoreAndBrushesToHouseStart() {
+        val engine = PaintEngine()
+        engine.startNewCampaign(tier = 1, houseIndex = 1)
+        engine.enemies.clear()
+
+        // Complete House 1 to establish a non-zero campaign score and bonus brushes
+        for (i in 0 until engine.panels.lastIndex) {
+            engine.panels[i].state = PanelState.PAINTED
+        }
+        val finalPanel = engine.panels.last()
+        engine.player.floorIndex = finalPanel.def.floorIndex
+        engine.player.y = engine.house.floors[finalPanel.def.floorIndex].y
+        engine.player.x = finalPanel.def.x + finalPanel.def.width * 0.5f
+        engine.step(PaintWorld.FIXED_STEP, InputSnapshot(moveX = 1f))
+        assertEquals(GamePhase.HOUSE_COMPLETE, engine.phase)
+
+        engine.advanceNextHouse()
+        engine.enemies.clear()
+        val house2StartScore = engine.score
+        val house2StartBrushes = engine.brushes
+        assertTrue("Expected non-zero score entering house 2", house2StartScore > 0)
+
+        // Paint panels in house 2 to earn additional score, then pause and restart house
+        repeat(60) {
+            engine.step(PaintWorld.FIXED_STEP, InputSnapshot(moveX = 1f))
+        }
+        assertTrue("Expected score increase in house 2", engine.score > house2StartScore)
+
+        engine.pauseGame()
+        engine.restartCurrentHouse()
+        assertEquals(GamePhase.PLAYING, engine.phase)
+        assertEquals("Restarting house must revert score to house start", house2StartScore, engine.score)
+        assertEquals("Restarting house must revert brushes to house start", house2StartBrushes, engine.brushes)
+    }
+
+    @Test
+    fun resetProgressDataClearsActiveRunScore() {
+        val engine = PaintEngine()
+        engine.startNewCampaign(tier = 1, houseIndex = 1)
+        engine.enemies.clear()
+
+        repeat(60) {
+            engine.step(PaintWorld.FIXED_STEP, InputSnapshot(moveX = 1f))
+        }
+        assertTrue(engine.score > 0)
+
+        engine.pauseGame()
+        engine.resetProgressData()
+        assertEquals(0, engine.score)
+        assertEquals(0, engine.progress.arcadeHighScore)
+    }
 }

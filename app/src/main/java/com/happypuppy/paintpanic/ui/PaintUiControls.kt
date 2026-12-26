@@ -34,6 +34,7 @@ internal data class PaintIconControlSpec(
 
 internal object PaintUiControls {
     const val MIN_TOUCH_TARGET = 48f
+    const val MIN_PHYSICAL_HIT_TARGET = 64f
     const val MIN_GAP = 8f
     const val PAUSE_BTN_W = 56f
     const val PAUSE_BTN_H = 48f

@@ -83,9 +83,18 @@ object PaintingSystem {
 
         // Dark House periodic sonar ping near current panel
         if (house.twist.isDarkHouse && nextSonarTimer <= 0f && !player.fallingShaft) {
-            val nearest = panels
-                .filter { it.def.floorIndex == player.floorIndex }
-                .minByOrNull { abs(player.x - (it.def.x + it.def.width * 0.5f)) }
+            var nearest: WallPanelState? = null
+            var bestDist = Float.MAX_VALUE
+            for (i in panels.indices) {
+                val p = panels[i]
+                if (p.def.floorIndex == player.floorIndex) {
+                    val dist = abs(player.x - (p.def.x + p.def.width * 0.5f))
+                    if (dist < bestDist) {
+                        bestDist = dist
+                        nearest = p
+                    }
+                }
+            }
             if (nearest != null) {
                 val fy = house.floors[player.floorIndex].y
                 events.add(
@@ -112,10 +121,19 @@ object PaintingSystem {
         onScore: (Int) -> Unit,
     ) {
         if (roomId in completedRooms) return
-        val roomPanels = panels.filter { it.def.roomId == roomId }
-        if (roomPanels.isNotEmpty() && roomPanels.all { it.isCleanlyCoated }) {
+        var roomCount = 0
+        var sumX = 0f
+        for (i in panels.indices) {
+            val p = panels[i]
+            if (p.def.roomId == roomId) {
+                if (!p.isCleanlyCoated) return
+                roomCount++
+                sumX += p.def.x + p.def.width * 0.5f
+            }
+        }
+        if (roomCount > 0) {
             completedRooms.add(roomId)
-            val avgX = roomPanels.map { it.def.x + it.def.width * 0.5f }.average().toFloat()
+            val avgX = sumX / roomCount.toFloat()
             onScore(PaintWorld.ROOM_BONUS_SCORE)
             events.add(
                 GameEvent.RoomCompleted(
@@ -128,9 +146,19 @@ object PaintingSystem {
         }
     }
 
-    fun isHouseComplete(panels: List<WallPanelState>): Boolean =
-        panels.isNotEmpty() && panels.all { it.isCleanlyCoated }
+    fun isHouseComplete(panels: List<WallPanelState>): Boolean {
+        if (panels.isEmpty()) return false
+        for (i in panels.indices) {
+            if (!panels[i].isCleanlyCoated) return false
+        }
+        return true
+    }
 
-    fun coatedCount(panels: List<WallPanelState>): Int =
-        panels.count { it.isCleanlyCoated }
+    fun coatedCount(panels: List<WallPanelState>): Int {
+        var count = 0
+        for (i in panels.indices) {
+            if (panels[i].isCleanlyCoated) count++
+        }
+        return count
+    }
 }

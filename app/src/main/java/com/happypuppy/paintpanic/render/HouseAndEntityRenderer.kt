@@ -69,11 +69,18 @@ class HouseAndEntityRenderer(private val sprites: PaintSprites) {
     private val cableColor = Color(0.45f, 0.55f, 0.68f, 0.75f)
     private val beaconWarnColor = Color(0.96f, 0.62f, 0.04f, 0.72f)
     private val varnishSheenColor = Color(0.85f, 0.97f, 1f, 0.18f)
+    private val paintSheenColor = Color(1f, 1f, 1f, 0.12f)
+    private val varnishDiagColor = Color(1f, 1f, 1f, 0.25f)
+    private val headlampHaloColor = Color(0.98f, 0.90f, 0.65f, 0.11f)
     private val rollerAuraColor = Color(0.96f, 0.75f, 0.14f, 0.32f)
     private val leverGlowColor = Color(0.20f, 0.83f, 0.60f, 0.55f)
     private val darkArcadeShroud = Color(0.025f, 0.035f, 0.075f, 0.88f)
     private val darkClassicShroud = Color(0.015f, 0.02f, 0.045f, 0.94f)
     private val sonarRingColor = Color(0.13f, 0.83f, 0.93f, 0.75f)
+    private val popupSuccessColor = Color.valueOf("34D399")
+    private val popupPrimaryColor = Color.valueOf("22D3EE")
+    private val popupWarnColor = Color.valueOf("F59E0B")
+    private val popupDangerColor = Color.valueOf("FB7185")
 
     private var fxCursor = 0
     private var popupCursor = 0
@@ -93,7 +100,7 @@ class HouseAndEntityRenderer(private val sprites: PaintSprites) {
                     }
                 }
                 is GameEvent.RoomCompleted -> {
-                    spawnPopup(ev.x, ev.y, "+${ev.bonus} ROOM!", Color.valueOf("34D399"))
+                    spawnPopup(ev.x, ev.y, "+${ev.bonus} ROOM!", popupSuccessColor)
                     if (!reducedMotion) {
                         spawnFx(ev.x - 14f, ev.y, -18f, 35f, 0.45f, 2, 0xFBBF24)
                         spawnFx(ev.x + 14f, ev.y, 18f, 35f, 0.45f, 2, 0xFBBF24)
@@ -108,25 +115,25 @@ class HouseAndEntityRenderer(private val sprites: PaintSprites) {
                     spawnFx(ev.x, ev.y, 0f, 0f, 0.75f, 3, col)
                 }
                 is GameEvent.VatRefilled -> {
-                    spawnPopup(ev.x, ev.y + 38f, "REFILL 8/8", Color.valueOf("22D3EE"))
+                    spawnPopup(ev.x, ev.y + 38f, "REFILL 8/8", popupPrimaryColor)
                 }
                 is GameEvent.RollerPickedUp -> {
-                    spawnPopup(ev.x, ev.y + 34f, "2X ROLLER!", Color.valueOf("F59E0B"))
+                    spawnPopup(ev.x, ev.y + 34f, "2X ROLLER!", popupWarnColor)
                 }
                 is GameEvent.CandyCanePickedUp -> {
-                    spawnPopup(ev.x, ev.y + 34f, "CANE READY", Color.valueOf("34D399"))
+                    spawnPopup(ev.x, ev.y + 34f, "CANE READY", popupSuccessColor)
                 }
                 is GameEvent.BetsyPacified -> {
-                    spawnPopup(ev.x, ev.y + 42f, "+${ev.score} SWEET!", Color.valueOf("34D399"))
+                    spawnPopup(ev.x, ev.y + 42f, "+${ev.score} SWEET!", popupSuccessColor)
                 }
                 is GameEvent.BossTrapped -> {
-                    spawnPopup(ev.x, ev.y + 48f, "+${ev.score} MIXED!", Color.valueOf("22D3EE"))
+                    spawnPopup(ev.x, ev.y + 48f, "+${ev.score} MIXED!", popupPrimaryColor)
                 }
                 is GameEvent.SteamTrip -> {
-                    spawnPopup(ev.x, ev.y + 36f, "STEAM TRIP!", Color.valueOf("FB7185"))
+                    spawnPopup(ev.x, ev.y + 36f, "STEAM TRIP!", popupDangerColor)
                 }
                 is GameEvent.HandprintSlap -> {
-                    spawnPopup(ev.x, ev.y + 20f, "SMUDGE!", Color.valueOf("F59E0B"))
+                    spawnPopup(ev.x, ev.y + 20f, "SMUDGE!", popupWarnColor)
                 }
                 else -> Unit
             }
@@ -205,7 +212,7 @@ class HouseAndEntityRenderer(private val sprites: PaintSprites) {
                     shapes.color = scratchColor
                     shapes.rect(panel.def.x, fy, panel.def.width, ph)
                     // Subtle vertical brush sheen
-                    shapes.color = Color(1f, 1f, 1f, 0.12f)
+                    shapes.color = paintSheenColor
                     shapes.rect(panel.def.x + 3f, fy + 4f, (panel.def.width - 6f) * 0.35f, ph - 8f)
                 }
                 PanelState.VARNISHED -> {
@@ -214,7 +221,7 @@ class HouseAndEntityRenderer(private val sprites: PaintSprites) {
                     if (engine.ruleset == Ruleset.ARCADE_16BIT) {
                         shapes.color = varnishSheenColor
                         shapes.rect(panel.def.x + 2f, fy + 3f, panel.def.width - 4f, ph - 6f)
-                        shapes.color = Color(1f, 1f, 1f, 0.25f)
+                        shapes.color = varnishDiagColor
                         shapes.rectLine(
                             panel.def.x + 4f, fy + 6f,
                             panel.def.x + panel.def.width - 4f, fy + ph - 6f,
@@ -449,7 +456,9 @@ class HouseAndEntityRenderer(private val sprites: PaintSprites) {
             return
         }
         var cur = leftX
-        for (shaft in house.elevators.sortedBy { it.x }) {
+        val elevators = house.elevators
+        for (i in elevators.indices) {
+            val shaft = elevators[i]
             val gapL = (shaft.x - shaft.width * 0.45f).coerceIn(leftX, rightX)
             val gapR = (shaft.x + shaft.width * 0.45f).coerceIn(leftX, rightX)
             if (gapL > cur) {
@@ -580,7 +589,7 @@ class HouseAndEntityRenderer(private val sprites: PaintSprites) {
         }
 
         // Soft warm tint inside headlamp beam
-        shapes.color = Color(0.98f, 0.90f, 0.65f, 0.11f)
+        shapes.color = headlampHaloColor
         shapes.circle(lx, ly, holeR * 0.85f, 24)
     }
 

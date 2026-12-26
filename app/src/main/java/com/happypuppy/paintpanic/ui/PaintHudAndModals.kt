@@ -14,6 +14,7 @@ import com.happypuppy.paintpanic.sim.MusicStyle
 import com.happypuppy.paintpanic.sim.PaintEngine
 import com.happypuppy.paintpanic.sim.PaintWorld
 import com.happypuppy.paintpanic.sim.Ruleset
+import java.util.Locale
 import kotlin.math.ceil
 
 data class AppBuildInfo(
@@ -75,6 +76,27 @@ class PaintHudAndModals(
     private val scratchVec = Vector2()
     private val ui = PaintUiLayout()
 
+    // Cached HUD strings to eliminate per-frame formatting & string allocations
+    private var cachedBrushes: Int = Int.MIN_VALUE
+    private var cachedBrushesText: String = ""
+    private var cachedStageTier: Int = Int.MIN_VALUE
+    private var cachedStageHouse: Int = Int.MIN_VALUE
+    private var cachedStageText: String = ""
+    private var cachedStatusPct: Int = Int.MIN_VALUE
+    private var cachedStatusCharges: Int = Int.MIN_VALUE
+    private var cachedStatusDry: Boolean = false
+    private var cachedStatusText: String = ""
+    private var cachedTimerSec: Int = Int.MIN_VALUE
+    private var cachedTimerText: String = "00:00"
+    private var cachedScore: Int = Int.MIN_VALUE
+    private var cachedScoreText: String = "000000"
+
+    // Scratch colors for zero-GC intro fade rendering
+    private val introScratchColor = Color()
+    private val introTextColor = Color()
+    private val introAccentColor = Color()
+    private val introMutedColor = Color()
+
     val isBlockingGameplayInput: Boolean
         get() = modalOverlay != ModalOverlay.NONE
 
@@ -108,40 +130,40 @@ class PaintHudAndModals(
         // Modal overlays consume every touch
         when (modalOverlay) {
             ModalOverlay.RESET_CONFIRM -> {
-                if (ui.resetCancelBtn.contains(wx, wy)) {
+                if (ui.resetCancelBtn.hitContains(wx, wy)) {
                     modalOverlay = ModalOverlay.SETTINGS
                     return HudAction.CancelResetProgress
                 }
-                if (ui.resetConfirmBtn.contains(wx, wy)) {
+                if (ui.resetConfirmBtn.hitContains(wx, wy)) {
                     modalOverlay = ModalOverlay.SETTINGS
                     return HudAction.ConfirmResetProgress
                 }
                 return null
             }
             ModalOverlay.ABOUT -> {
-                if (ui.privacyBtn.contains(wx, wy)) return HudAction.OpenPrivacyPolicy
-                if (ui.rateBtn.contains(wx, wy)) return HudAction.RateApp
-                if (ui.aboutCloseBtn.contains(wx, wy) || ui.aboutCloseXBtn.contains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
+                if (ui.privacyBtn.hitContains(wx, wy)) return HudAction.OpenPrivacyPolicy
+                if (ui.rateBtn.hitContains(wx, wy)) return HudAction.RateApp
+                if (ui.aboutCloseBtn.hitContains(wx, wy) || ui.aboutCloseXBtn.hitContains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.NONE
                     return HudAction.CloseOverlay
                 }
                 return null
             }
             ModalOverlay.SETTINGS -> {
-                if (ui.musicStyleBtn.contains(wx, wy)) return HudAction.CycleMusicStyle
-                if (ui.soundBtn.contains(wx, wy)) return HudAction.ToggleSound
-                if (ui.hapticsBtn.contains(wx, wy)) return HudAction.ToggleHaptics
-                if (ui.controlsBtn.contains(wx, wy)) return HudAction.ToggleControlLayout
-                if (ui.reducedMotionBtn.contains(wx, wy)) return HudAction.ToggleReducedMotion
-                if (ui.resetBtn.contains(wx, wy)) {
+                if (ui.musicStyleBtn.hitContains(wx, wy)) return HudAction.CycleMusicStyle
+                if (ui.soundBtn.hitContains(wx, wy)) return HudAction.ToggleSound
+                if (ui.hapticsBtn.hitContains(wx, wy)) return HudAction.ToggleHaptics
+                if (ui.controlsBtn.hitContains(wx, wy)) return HudAction.ToggleControlLayout
+                if (ui.reducedMotionBtn.hitContains(wx, wy)) return HudAction.ToggleReducedMotion
+                if (ui.resetBtn.hitContains(wx, wy)) {
                     modalOverlay = ModalOverlay.RESET_CONFIRM
                     return HudAction.RequestResetProgress
                 }
-                if (ui.settingsAboutBtn.contains(wx, wy)) {
+                if (ui.settingsAboutBtn.hitContains(wx, wy)) {
                     modalOverlay = ModalOverlay.ABOUT
                     return HudAction.OpenAbout
                 }
-                if (ui.settingsCloseBtn.contains(wx, wy) || ui.settingsCloseXBtn.contains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
+                if (ui.settingsCloseBtn.hitContains(wx, wy) || ui.settingsCloseXBtn.hitContains(wx, wy) || !ui.cardRect.contains(wx, wy)) {
                     modalOverlay = ModalOverlay.NONE
                     return HudAction.CloseOverlay
                 }
@@ -152,21 +174,21 @@ class PaintHudAndModals(
 
         return when (engine.phase) {
             GamePhase.PLAYING -> {
-                if (ui.pauseBtn.contains(wx, wy)) HudAction.Pause else null
+                if (ui.pauseHitRect.contains(wx, wy)) HudAction.Pause else null
             }
             GamePhase.READY -> {
                 when {
-                    ui.arcadeBtn.contains(wx, wy) -> HudAction.SelectRuleset(Ruleset.ARCADE_16BIT)
-                    ui.classicBtn.contains(wx, wy) -> HudAction.SelectRuleset(Ruleset.CLASSIC_1983)
-                    ui.crewBtn.contains(wx, wy) -> HudAction.CycleCrew
-                    ui.playBtn.contains(wx, wy) -> HudAction.Play
-                    ui.tierSelectBtn.contains(wx, wy) -> HudAction.OpenTierSelect
-                    ui.mottoBtn.contains(wx, wy) -> HudAction.OpenMottoGallery
-                    ui.settingsBtn.contains(wx, wy) -> {
+                    ui.arcadeBtn.hitContains(wx, wy) -> HudAction.SelectRuleset(Ruleset.ARCADE_16BIT)
+                    ui.classicBtn.hitContains(wx, wy) -> HudAction.SelectRuleset(Ruleset.CLASSIC_1983)
+                    ui.crewBtn.hitContains(wx, wy) -> HudAction.CycleCrew
+                    ui.playBtn.hitContains(wx, wy) -> HudAction.Play
+                    ui.tierSelectBtn.hitContains(wx, wy) -> HudAction.OpenTierSelect
+                    ui.mottoBtn.hitContains(wx, wy) -> HudAction.OpenMottoGallery
+                    ui.settingsBtn.hitContains(wx, wy) -> {
                         modalOverlay = ModalOverlay.SETTINGS
                         HudAction.OpenSettings
                     }
-                    ui.aboutBtn.contains(wx, wy) -> {
+                    ui.aboutBtn.hitContains(wx, wy) -> {
                         modalOverlay = ModalOverlay.ABOUT
                         HudAction.OpenAbout
                     }
@@ -175,13 +197,13 @@ class PaintHudAndModals(
             }
             GamePhase.TIER_SELECT -> {
                 for (i in 0 until 6) {
-                    if (ui.tierTabBtns[i].contains(wx, wy)) {
+                    if (ui.tierTabBtns[i].hitContains(wx, wy)) {
                         selectedTierTab = i + 1
                         return null
                     }
                 }
                 for (i in 0 until 8) {
-                    if (ui.houseBtns[i].contains(wx, wy)) {
+                    if (ui.houseBtns[i].hitContains(wx, wy)) {
                         val hIdx = i + 1
                         val unlocked = hIdx == 1 || engine.progress.isHouseUnlocked(selectedTierTab, hIdx)
                         if (unlocked) {
@@ -190,34 +212,34 @@ class PaintHudAndModals(
                         return null
                     }
                 }
-                if (ui.tierBackBtn.contains(wx, wy)) HudAction.BackToMenu else null
+                if (ui.tierBackBtn.hitContains(wx, wy)) HudAction.BackToMenu else null
             }
             GamePhase.MOTTO_GALLERY -> {
-                if (ui.mottoBackBtn.contains(wx, wy)) HudAction.BackToMenu else null
+                if (ui.mottoBackBtn.hitContains(wx, wy)) HudAction.BackToMenu else null
             }
             GamePhase.HOUSE_COMPLETE, GamePhase.TIER_COMPLETE -> {
                 when {
-                    ui.nextHouseBtn.contains(wx, wy) -> HudAction.NextHouse
-                    ui.completeMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
+                    ui.nextHouseBtn.hitContains(wx, wy) -> HudAction.NextHouse
+                    ui.completeMenuBtn.hitContains(wx, wy) -> HudAction.BackToMenu
                     else -> null
                 }
             }
             GamePhase.PAUSED -> {
                 when {
-                    ui.resumeBtn.contains(wx, wy) -> HudAction.Resume
-                    ui.pauseRestartBtn.contains(wx, wy) -> HudAction.Restart
-                    ui.pauseSettingsBtn.contains(wx, wy) -> {
+                    ui.resumeBtn.hitContains(wx, wy) -> HudAction.Resume
+                    ui.pauseRestartBtn.hitContains(wx, wy) -> HudAction.Restart
+                    ui.pauseSettingsBtn.hitContains(wx, wy) -> {
                         modalOverlay = ModalOverlay.SETTINGS
                         HudAction.OpenSettings
                     }
-                    ui.pauseMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
+                    ui.pauseMenuBtn.hitContains(wx, wy) -> HudAction.BackToMenu
                     else -> null
                 }
             }
             GamePhase.GAME_OVER -> {
                 when {
-                    ui.retryBtn.contains(wx, wy) -> HudAction.Restart
-                    ui.gameOverMenuBtn.contains(wx, wy) -> HudAction.BackToMenu
+                    ui.retryBtn.hitContains(wx, wy) -> HudAction.Restart
+                    ui.gameOverMenuBtn.hitContains(wx, wy) -> HudAction.BackToMenu
                     else -> null
                 }
             }
@@ -233,14 +255,16 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
     ) {
         val usesDryBrush = engine.house.twist.usesDryBrush
-        ui.computeHud(leftX, bottomY, worldW, worldH, usesDryBrush)
+        ui.computeHud(leftX, bottomY, worldW, worldH, usesDryBrush, safeInsets)
+        val topY = bottomY + worldH
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = PaintUiPalette.SURFACE_HUD
-        shapes.rect(leftX, ui.hudY, worldW, PaintWorld.HUD_H)
+        shapes.rect(leftX, ui.hudY, worldW, topY - ui.hudY)
         shapes.color = PaintUiPalette.BORDER_SUBTLE
         shapes.rect(leftX, ui.hudY, worldW, 2f)
 
@@ -279,14 +303,23 @@ class PaintHudAndModals(
         val font = sprites.font
         batch.begin()
         // Left: brushes + stage pill + twist badge
+        if (engine.brushes != cachedBrushes) {
+            cachedBrushes = engine.brushes
+            cachedBrushesText = "x${engine.brushes}"
+        }
+        if (engine.selectedTier != cachedStageTier || engine.selectedHouseIndex != cachedStageHouse) {
+            cachedStageTier = engine.selectedTier
+            cachedStageHouse = engine.selectedHouseIndex
+            cachedStageText = "T${engine.selectedTier}-H${engine.selectedHouseIndex}"
+        }
         batch.draw(sprites.hudBrushIcon, ui.hudBrushIconX, ui.hudY + 13f, 26f, 26f)
         GameUiPrimitives.drawLeftText(
-            batch, font, layout, "x${engine.brushes}",
+            batch, font, layout, cachedBrushesText,
             ui.hudBrushTextX, ui.hudY + 26f, scale = PaintTypography.HUD_VALUE,
             color = if (engine.brushes <= 2) PaintUiPalette.ACCENT_DANGER else PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawLeftText(
-            batch, font, layout, "T${engine.selectedTier}-H${engine.selectedHouseIndex}",
+            batch, font, layout, cachedStageText,
             ui.hudStageX, ui.hudStageY, scale = PaintTypography.HUD_STAGE, color = PaintUiPalette.ACCENT_PRIMARY,
         )
         GameUiPrimitives.drawLeftText(
@@ -298,29 +331,41 @@ class PaintHudAndModals(
         }
 
         // Center: % painted + timer
-        val statusLabel = if (usesDryBrush) {
-            "PAINT $pct% DRY ${engine.player.brushCharges}/8"
-        } else {
-            "PAINTED $pct%"
+        val charges = engine.player.brushCharges
+        if (pct != cachedStatusPct || charges != cachedStatusCharges || usesDryBrush != cachedStatusDry) {
+            cachedStatusPct = pct
+            cachedStatusCharges = charges
+            cachedStatusDry = usesDryBrush
+            cachedStatusText = if (usesDryBrush) {
+                "PAINT $pct% DRY $charges/8"
+            } else {
+                "PAINTED $pct%"
+            }
         }
         GameUiPrimitives.drawLeftText(
-            batch, font, layout, statusLabel,
+            batch, font, layout, cachedStatusText,
             ui.hudBarX, ui.hudStatusY, scale = PaintTypography.HUD_BADGE, color = PaintUiPalette.TEXT_PRIMARY,
         )
         val sec = ceil(engine.timeRemaining.toDouble()).toInt().coerceAtLeast(0)
-        val mm = sec / 60
-        val ss = sec % 60
-        val timerStr = String.format("%02d:%02d", mm, ss)
+        if (sec != cachedTimerSec) {
+            cachedTimerSec = sec
+            val mm = sec / 60
+            val ss = sec % 60
+            cachedTimerText = String.format(Locale.ROOT, "%02d:%02d", mm, ss)
+        }
         GameUiPrimitives.drawLeftText(
-            batch, font, layout, timerStr,
+            batch, font, layout, cachedTimerText,
             ui.hudTimerX, ui.hudY + 26f, scale = PaintTypography.HUD_VALUE,
             color = if (sec <= 20) PaintUiPalette.ACCENT_DANGER else PaintUiPalette.TEXT_PRIMARY,
         )
 
         // Right: Score (Pause uses Tier 1 vector icon)
-        val scoreStr = String.format("%06d", engine.score)
+        if (engine.score != cachedScore) {
+            cachedScore = engine.score
+            cachedScoreText = String.format(Locale.ROOT, "%06d", engine.score)
+        }
         GameUiPrimitives.drawRightText(
-            batch, font, layout, scoreStr,
+            batch, font, layout, cachedScoreText,
             ui.hudScoreRightX, ui.hudY + 26f, scale = PaintTypography.HUD_VALUE, color = PaintUiPalette.ACCENT_SUCCESS,
         )
         batch.end()
@@ -339,7 +384,8 @@ class PaintHudAndModals(
         val cx = ui.introCenterX
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.color = Color(0.043f, 0.063f, 0.125f, splash.backdropAlpha)
+        introScratchColor.set(0.043f, 0.063f, 0.125f, splash.backdropAlpha)
+        shapes.color = introScratchColor
         shapes.rect(leftX, bottomY, worldW, worldH)
         shapes.end()
 
@@ -348,9 +394,11 @@ class PaintHudAndModals(
 
         // Progress bar
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.color = Color(0.094f, 0.133f, 0.239f, cAlpha)
+        introScratchColor.set(0.094f, 0.133f, 0.239f, cAlpha)
+        shapes.color = introScratchColor
         shapes.rect(cx - 110f, ui.introProgressBarY, 220f, 6f)
-        shapes.color = Color(0.133f, 0.827f, 0.933f, cAlpha)
+        introScratchColor.set(0.133f, 0.827f, 0.933f, cAlpha)
+        shapes.color = introScratchColor
         shapes.rect(cx - 110f, ui.introProgressBarY, 220f * splash.progress, 6f)
         shapes.end()
 
@@ -366,20 +414,20 @@ class PaintHudAndModals(
         batch.draw(sprites.hudBrushIcon, cx + 166f, ui.introTitleY - 22f, 44f, 44f)
         batch.color = Color.WHITE
 
-        val cText = Color(0.97f, 0.98f, 0.99f, cAlpha)
-        val cAccent = Color(0.133f, 0.827f, 0.933f, cAlpha)
-        val cMuted = Color(0.58f, 0.64f, 0.72f, cAlpha)
+        introTextColor.set(0.97f, 0.98f, 0.99f, cAlpha)
+        introAccentColor.set(0.133f, 0.827f, 0.933f, cAlpha)
+        introMutedColor.set(0.58f, 0.64f, 0.72f, cAlpha)
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "HAPPY PUPPY APPS PRESENTS", cx, ui.introPresentsY, PaintTypography.SECTION_HEADER, cMuted
+            batch, font, layout, "HAPPY PUPPY APPS PRESENTS", cx, ui.introPresentsY, PaintTypography.SECTION_HEADER, introMutedColor
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "PAINT PANIC", cx, ui.introTitleY, PaintTypography.TITLE_HERO * scale, cAccent
+            batch, font, layout, "PAINT PANIC", cx, ui.introTitleY, PaintTypography.TITLE_HERO * scale, introAccentColor
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "16-BIT CUTAWAY HOUSE EDITION", cx, ui.introEditionY, PaintTypography.SECTION_HEADER, cText
+            batch, font, layout, "16-BIT CUTAWAY HOUSE EDITION", cx, ui.introEditionY, PaintTypography.SECTION_HEADER, introTextColor
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "TAP TO SKIP", cx, ui.introSkipY, PaintTypography.BODY_SECONDARY, cMuted
+            batch, font, layout, "TAP TO SKIP", cx, ui.introSkipY, PaintTypography.BODY_SECONDARY, introMutedColor
         )
         batch.end()
     }
@@ -392,31 +440,33 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+        systemReducedMotion: Boolean = buildInfo.systemReducedMotion,
     ) {
         when (modalOverlay) {
             ModalOverlay.SETTINGS -> {
-                drawSettingsModal(shapes, batch, engine, leftX, bottomY, worldW, worldH)
+                drawSettingsModal(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets, systemReducedMotion)
                 return
             }
             ModalOverlay.ABOUT -> {
-                drawAboutModal(shapes, batch, leftX, bottomY, worldW, worldH)
+                drawAboutModal(shapes, batch, leftX, bottomY, worldW, worldH, safeInsets)
                 return
             }
             ModalOverlay.RESET_CONFIRM -> {
-                drawResetConfirmModal(shapes, batch, leftX, bottomY, worldW, worldH)
+                drawResetConfirmModal(shapes, batch, leftX, bottomY, worldW, worldH, safeInsets)
                 return
             }
             ModalOverlay.NONE -> Unit
         }
 
         when (engine.phase) {
-            GamePhase.READY -> drawTitleScreen(shapes, batch, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.TIER_SELECT -> drawTierSelectScreen(shapes, batch, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.MOTTO_GALLERY -> drawMottoGalleryScreen(shapes, batch, engine, leftX, bottomY, worldW, worldH)
+            GamePhase.READY -> drawTitleScreen(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets)
+            GamePhase.TIER_SELECT -> drawTierSelectScreen(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets)
+            GamePhase.MOTTO_GALLERY -> drawMottoGalleryScreen(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets)
             GamePhase.HOUSE_COMPLETE, GamePhase.TIER_COMPLETE ->
-                drawHouseCompleteModal(shapes, batch, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.PAUSED -> drawPauseModal(shapes, batch, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.GAME_OVER -> drawGameOverModal(shapes, batch, engine, leftX, bottomY, worldW, worldH)
+                drawHouseCompleteModal(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets)
+            GamePhase.PAUSED -> drawPauseModal(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets)
+            GamePhase.GAME_OVER -> drawGameOverModal(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets)
             else -> Unit
         }
     }
@@ -429,8 +479,9 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
-        ui.computeTitle(leftX, bottomY, worldW, worldH)
+        ui.computeTitle(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
@@ -528,8 +579,9 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
-        ui.computeTierSelect(leftX, bottomY, worldW, worldH)
+        ui.computeTierSelect(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
@@ -631,8 +683,9 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
-        ui.computeMottoGallery(leftX, bottomY, worldW, worldH)
+        ui.computeMottoGallery(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_SUCCESS
@@ -689,9 +742,10 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
         val summary = engine.lastCompleteSummary ?: return
-        ui.computeHouseComplete(leftX, bottomY, worldW, worldH)
+        ui.computeHouseComplete(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_SUCCESS
@@ -759,8 +813,9 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
-        ui.computePause(leftX, bottomY, worldW, worldH)
+        ui.computePause(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
@@ -817,8 +872,9 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
-        ui.computeGameOver(leftX, bottomY, worldW, worldH)
+        ui.computeGameOver(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_DANGER
@@ -865,15 +921,17 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
+        systemReducedMotion: Boolean,
     ) {
-        ui.computeSettings(leftX, bottomY, worldW, worldH)
+        ui.computeSettings(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY
         )
 
         val s = engine.progress.settings
-        val sysReduced = buildInfo.systemReducedMotionProvider()
+        val sysReduced = systemReducedMotion
         val musicOn = s.musicStyle != MusicStyle.OFF
         val reducedActive = s.reducedMotion || sysReduced
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -981,8 +1039,9 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
-        ui.computeResetConfirm(leftX, bottomY, worldW, worldH)
+        ui.computeResetConfirm(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_DANGER
@@ -1020,8 +1079,9 @@ class PaintHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
-        ui.computeAbout(leftX, bottomY, worldW, worldH)
+        ui.computeAbout(leftX, bottomY, worldW, worldH, safeInsets)
         val cx = ui.cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, ui.cardRect, PaintUiPalette.ACCENT_PRIMARY

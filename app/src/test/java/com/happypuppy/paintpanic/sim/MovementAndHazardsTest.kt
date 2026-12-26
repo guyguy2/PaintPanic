@@ -132,14 +132,90 @@ class MovementAndHazardsTest {
         assertTrue(engine.player.stunTimer > 0.5f)
         assertTrue(ev1.any { it is GameEvent.SteamTrip })
 
-        // Jumping >= 22u above floor clears safely
+        // Jumping >= 22u above floor clears safely (even with zero invuln grace)
         engine.player.stunTimer = 0f
+        engine.player.invulnTimer = 0f
         engine.player.grounded = false
         engine.player.y = floorY + 28f
         engine.player.vy = 20f
         val ev2 = engine.step(PaintWorld.FIXED_STEP, InputSnapshot())
         assertEquals(0f, engine.player.stunTimer, 0.001f)
         assertFalse(ev2.any { it is GameEvent.SteamTrip })
+    }
+
+    @Test
+    fun steamPipeDoesNotDoubleStunLockPlayerEscapingActivePuff() {
+        val engine = PaintEngine()
+        engine.startNewCampaign(tier = 1, houseIndex = 1)
+        engine.enemies.clear()
+        val pipe = engine.pipes.first()
+        val floorY = engine.house.floors[pipe.def.floorIndex].y
+        // Position pipe at the very start of its 1.2s ACTIVE window
+        pipe.phase = SteamPipePhase.ACTIVE
+        pipe.cycleTimer = MovementAndHazards.PIPE_IDLE_SEC + MovementAndHazards.PIPE_TELEGRAPH_SEC + 0.02f
+
+        engine.player.floorIndex = pipe.def.floorIndex
+        engine.player.y = floorY
+        engine.player.x = pipe.def.x
+        engine.player.grounded = true
+
+        var tripCount = 0
+        repeat(90) {
+            val events = engine.step(PaintWorld.FIXED_STEP, InputSnapshot(moveX = 1f))
+            tripCount += events.count { it is GameEvent.SteamTrip }
+        }
+        assertEquals("One active puff must trip Pip at most once", 1, tripCount)
+        assertTrue(
+            "Pip must walk clear of the steam pipe after stun ends (x=${engine.player.x}, pipeX=${pipe.def.x})",
+            engine.player.x > pipe.def.x + 20f,
+        )
+    }
+
+    @Test
+    fun jumpTapLatchesAcrossZeroSubstep120HzFrame() {
+        val engine = PaintEngine()
+        engine.startNewCampaign(tier = 1, houseIndex = 1)
+
+        // First 120 Hz frame: rawDt < FIXED_STEP so 0 substeps run, jumpPressed must stay latched
+        engine.step(1f / 120f, InputSnapshot(jumpPressed = true))
+        // Second 120 Hz frame: substep executes with no fresh jumpPressed, latched tap fires jump
+        engine.step(1f / 120f, InputSnapshot())
+
+        assertFalse("Latched 120 Hz jump tap should launch Pip off the floor", engine.player.grounded)
+        assertTrue("Expected upward jump velocity > 150, got ${engine.player.vy}", engine.player.vy > 150f)
+    }
+
+    @Test
+    fun useTapLatchesOn120HzAndIsNotDuplicatedAcrossMultiSubstepFrame() {
+        // 1. 120 Hz zero-substep latch for USE at a full Paint Vat
+        val engine120 = PaintEngine()
+        engine120.startNewCampaign(tier = 3, houseIndex = 1)
+        val vat = engine120.house.paintVats.first { it.floorIndex == 0 }
+        engine120.player.x = vat.x
+        engine120.player.brushCharges = PaintWorld.MAX_DRY_CHARGES
+
+        val evFirst = engine120.step(1f / 120f, InputSnapshot(usePressed = true))
+        assertEquals("Zero-substep frame emits no events", 0, evFirst.size)
+        val evSecond = engine120.step(1f / 120f, InputSnapshot())
+        assertEquals(
+            "Latched USE tap must fire VatRefilled once on the next substep",
+            1,
+            evSecond.count { it is GameEvent.VatRefilled },
+        )
+
+        // 2. Multi-substep slow frame must not duplicate USE press
+        val engineSlow = PaintEngine()
+        engineSlow.startNewCampaign(tier = 3, houseIndex = 1)
+        val slowVat = engineSlow.house.paintVats.first { it.floorIndex == 0 }
+        engineSlow.player.x = slowVat.x
+        engineSlow.player.brushCharges = PaintWorld.MAX_DRY_CHARGES
+
+        val slowEvents = engineSlow.step(PaintWorld.FIXED_STEP * 2.5f, InputSnapshot(usePressed = true))
+        assertEquals(
+            "Multi-substep frame must deliver usePressed on only the first substep",
+            1,
+            slowEvents.count { it is GameEvent.VatRefilled },
+        )
     }
 
     @Test

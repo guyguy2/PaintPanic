@@ -25,27 +25,28 @@ object EnemyAndTrapAi {
         pickups: MutableList<PickupState>,
         input: InputSnapshot,
         rng: SplitMix64,
-        rollerSpawnTimer: Float,
-        caneSpawnTimer: Float,
-        nextPickupId: Int,
+        spawnState: PickupSpawnState,
         events: MutableList<GameEvent>,
         onBrushLost: () -> Unit,
         onScore: (Int) -> Unit,
         onComboBreak: () -> Unit,
-    ): Triple<Float, Float, Int> {
-        var rTimer = rollerSpawnTimer - dt
-        var cTimer = caneSpawnTimer - dt
-        var pId = nextPickupId
+    ) {
+        spawnState.rollerSpawnTimer -= dt
+        spawnState.caneSpawnTimer -= dt
 
         // 1. Update Paint Mixers (trap countdown)
-        for (mixer in mixers) {
+        for (i in mixers.indices) {
+            val mixer = mixers[i]
             if (mixer.spinTimer > 0f) {
                 mixer.spinTimer = (mixer.spinTimer - dt).coerceAtLeast(0f)
                 if (mixer.spinTimer == 0f) {
-                    val trapped = enemies.firstOrNull { it.id == mixer.trappedBossId }
-                    if (trapped != null) {
-                        trapped.trappedMixerId = -1
-                        trapped.trappedTimer = 0f
+                    for (j in enemies.indices) {
+                        val e = enemies[j]
+                        if (e.id == mixer.trappedBossId) {
+                            e.trappedMixerId = -1
+                            e.trappedTimer = 0f
+                            break
+                        }
                     }
                     mixer.trappedBossId = -1
                 }
@@ -53,47 +54,61 @@ object EnemyAndTrapAi {
         }
 
         // 2. Spawn pickups deterministically
-        if (rTimer <= 0f && pickups.none { it.kind == PickupKind.PAINT_ROLLER } && player.rollerTimer <= 0f) {
+        var hasRollerPickup = false
+        var hasCanePickup = false
+        for (i in pickups.indices) {
+            when (pickups[i].kind) {
+                PickupKind.PAINT_ROLLER -> hasRollerPickup = true
+                PickupKind.PEPPERMINT_CANE -> hasCanePickup = true
+            }
+        }
+        if (spawnState.rollerSpawnTimer <= 0f && !hasRollerPickup && player.rollerTimer <= 0f) {
             val floorIdx = rng.nextInt(house.floors.size)
             val floor = house.floors[floorIdx]
             val px = floor.leftX + 52f + rng.nextFloat() * ((floor.rightX - floor.leftX - 104f).coerceAtLeast(20f))
             pickups.add(
                 PickupState(
-                    id = pId++,
+                    id = spawnState.nextPickupId++,
                     kind = PickupKind.PAINT_ROLLER,
                     floorIndex = floorIdx,
                     x = px,
                     y = floor.y,
                 )
             )
-            rTimer = ROLLER_SPAWN_INTERVAL
+            spawnState.rollerSpawnTimer = ROLLER_SPAWN_INTERVAL
         }
 
-        val hasActiveBetsy = enemies.any { it.kind == EnemyKind.BETSY_IMP }
-        if (hasActiveBetsy && !player.hasPeppermintCane && cTimer <= 0f && pickups.none { it.kind == PickupKind.PEPPERMINT_CANE }) {
+        var hasActiveBetsy = false
+        for (i in enemies.indices) {
+            if (enemies[i].kind == EnemyKind.BETSY_IMP) {
+                hasActiveBetsy = true
+                break
+            }
+        }
+        if (hasActiveBetsy && !player.hasPeppermintCane && spawnState.caneSpawnTimer <= 0f && !hasCanePickup) {
             val floorIdx = rng.nextInt(house.floors.size)
             val floor = house.floors[floorIdx]
             val px = floor.leftX + 56f + rng.nextFloat() * ((floor.rightX - floor.leftX - 112f).coerceAtLeast(20f))
             pickups.add(
                 PickupState(
-                    id = pId++,
+                    id = spawnState.nextPickupId++,
                     kind = PickupKind.PEPPERMINT_CANE,
                     floorIndex = floorIdx,
                     x = px,
                     y = floor.y,
                 )
             )
-            cTimer = CANE_SPAWN_INTERVAL
+            spawnState.caneSpawnTimer = CANE_SPAWN_INTERVAL
         }
 
-        for (p in pickups) {
-            p.age += dt
+        for (i in pickups.indices) {
+            pickups[i].age += dt
         }
 
         // 3. Player pickup collection
-        val pickupIter = pickups.iterator()
-        while (pickupIter.hasNext()) {
-            val p = pickupIter.next()
+        var pIdx = pickups.lastIndex
+        while (pIdx >= 0) {
+            val p = pickups[pIdx]
             if (abs(player.x - p.x) <= 24f && abs(player.y - p.y) <= 30f && !player.fallingShaft) {
                 when (p.kind) {
                     PickupKind.PAINT_ROLLER -> {
@@ -107,12 +122,14 @@ object EnemyAndTrapAi {
                         events.add(GameEvent.CandyCanePickedUp(p.x, p.y))
                     }
                 }
-                pickupIter.remove()
+                pickups.removeAt(pIdx)
             }
+            pIdx--
         }
 
         // 4. Check interactive Paint Mixer activation
-        for (mixer in mixers) {
+        for (i in mixers.indices) {
+            val mixer = mixers[i]
             if (mixer.isSpinning) continue
             val mFloorY = house.floors[mixer.def.floorIndex].y
             val playerNearLever = player.floorIndex == mixer.def.floorIndex &&
@@ -120,11 +137,17 @@ object EnemyAndTrapAi {
                 ((input.usePressed && abs(player.x - mixer.def.leverX) <= 48f) ||
                     abs(player.x - mixer.def.leverX) <= 14f)
             if (playerNearLever) {
-                val boss = enemies.firstOrNull {
-                    it.kind == EnemyKind.BUCKET_BOSS &&
-                        !it.isIncapacitated &&
-                        it.floorIndex == mixer.def.floorIndex &&
-                        abs(it.x - mixer.def.x) <= 32f
+                var boss: EnemyState? = null
+                for (j in enemies.indices) {
+                    val e = enemies[j]
+                    if (e.kind == EnemyKind.BUCKET_BOSS &&
+                        !e.isIncapacitated &&
+                        e.floorIndex == mixer.def.floorIndex &&
+                        abs(e.x - mixer.def.x) <= 32f
+                    ) {
+                        boss = e
+                        break
+                    }
                 }
                 if (boss != null) {
                     mixer.trappedBossId = boss.id
@@ -143,7 +166,8 @@ object EnemyAndTrapAi {
         }
 
         // 5. Update every enemy
-        for (enemy in enemies) {
+        for (i in enemies.indices) {
+            val enemy = enemies[i]
             enemy.animTime += dt
             enemy.smudgeCooldown = (enemy.smudgeCooldown - dt).coerceAtLeast(0f)
 
@@ -168,8 +192,6 @@ object EnemyAndTrapAi {
                 handlePlayerEnemyContact(ruleset, player, enemy, events, onBrushLost, onScore, onComboBreak)
             }
         }
-
-        return Triple(rTimer, cTimer, pId)
     }
 
     private fun stepZippyPint(dt: Float, house: HouseSpec, enemy: EnemyState) {
@@ -272,9 +294,19 @@ object EnemyAndTrapAi {
         }
 
         val floor = house.floors[enemy.floorIndex]
-        val coatedOnFloor = panels.filter { it.def.floorIndex == enemy.floorIndex && it.isCleanlyCoated }
-        if (coatedOnFloor.isNotEmpty()) {
-            val target = coatedOnFloor.minByOrNull { abs((it.def.x + it.def.width * 0.5f) - enemy.x) }!!
+        var target: WallPanelState? = null
+        var bestTargetDist = Float.MAX_VALUE
+        for (i in panels.indices) {
+            val p = panels[i]
+            if (p.def.floorIndex == enemy.floorIndex && p.isCleanlyCoated) {
+                val dist = abs((p.def.x + p.def.width * 0.5f) - enemy.x)
+                if (dist < bestTargetDist) {
+                    bestTargetDist = dist
+                    target = p
+                }
+            }
+        }
+        if (target != null) {
             val tx = target.def.x + target.def.width * 0.5f
             enemy.dir = if (tx >= enemy.x) 1 else -1
             enemy.x = (enemy.x + enemy.dir * enemy.speed * dt).coerceIn(floor.leftX + 18f, floor.rightX - 18f)
@@ -287,15 +319,16 @@ object EnemyAndTrapAi {
             }
         } else {
             // Seek a ladder to another floor with painted panels
-            val anyCoated = panels.firstOrNull { it.isCleanlyCoated }
+            var anyCoated: WallPanelState? = null
+            for (i in panels.indices) {
+                if (panels[i].isCleanlyCoated) {
+                    anyCoated = panels[i]
+                    break
+                }
+            }
             if (anyCoated != null && anyCoated.def.floorIndex != enemy.floorIndex) {
                 val wantUp = anyCoated.def.floorIndex > enemy.floorIndex
-                val ladder = house.ladders
-                    .filter { l ->
-                        enemy.floorIndex in l.bottomFloor..l.topFloor &&
-                            ((wantUp && enemy.floorIndex < l.topFloor) || (!wantUp && enemy.floorIndex > l.bottomFloor))
-                    }
-                    .minByOrNull { abs(it.x - enemy.x) }
+                val ladder = findNearestLadder(house.ladders, enemy.floorIndex, enemy.x, wantUp)
                 if (ladder != null) {
                     enemy.dir = if (ladder.x >= enemy.x) 1 else -1
                     enemy.x += enemy.dir * enemy.speed * dt
@@ -367,12 +400,7 @@ object EnemyAndTrapAi {
         val floor = house.floors[enemy.floorIndex]
         if (player.floorIndex != enemy.floorIndex) {
             val wantUp = player.floorIndex > enemy.floorIndex
-            val ladder = house.ladders
-                .filter { l ->
-                    enemy.floorIndex in l.bottomFloor..l.topFloor &&
-                        ((wantUp && enemy.floorIndex < l.topFloor) || (!wantUp && enemy.floorIndex > l.bottomFloor))
-                }
-                .minByOrNull { abs(it.x - enemy.x) }
+            val ladder = findNearestLadder(house.ladders, enemy.floorIndex, enemy.x, wantUp)
             if (ladder != null) {
                 enemy.dir = if (ladder.x >= enemy.x) 1 else -1
                 enemy.x = (enemy.x + enemy.dir * enemy.speed * dt).coerceIn(floor.leftX + 18f, floor.rightX - 18f)
@@ -389,6 +417,29 @@ object EnemyAndTrapAi {
         enemy.dir = if (player.x >= enemy.x) 1 else -1
         enemy.x = (enemy.x + enemy.dir * enemy.speed * dt).coerceIn(floor.leftX + 18f, floor.rightX - 18f)
         enemy.y = floor.y
+    }
+
+    private fun findNearestLadder(
+        ladders: List<LadderDef>,
+        floorIndex: Int,
+        x: Float,
+        wantUp: Boolean,
+    ): LadderDef? {
+        var best: LadderDef? = null
+        var bestDist = Float.MAX_VALUE
+        for (i in ladders.indices) {
+            val l = ladders[i]
+            if (floorIndex in l.bottomFloor..l.topFloor &&
+                ((wantUp && floorIndex < l.topFloor) || (!wantUp && floorIndex > l.bottomFloor))
+            ) {
+                val dist = abs(l.x - x)
+                if (dist < bestDist) {
+                    bestDist = dist
+                    best = l
+                }
+            }
+        }
+        return best
     }
 
     private fun handlePlayerEnemyContact(

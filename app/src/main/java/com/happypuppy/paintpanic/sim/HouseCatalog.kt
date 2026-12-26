@@ -269,7 +269,7 @@ object HouseCatalog {
             LadderDef(id = idx + 1, x = lx, bottomFloor = bf, topFloor = tf)
         }
 
-        val elevators = tpl.shaftXs.mapIndexed { idx, sx ->
+        val elevators = tpl.shaftXs.sorted().mapIndexed { idx, sx ->
             ElevatorShaftDef(
                 id = idx + 1,
                 x = sx,

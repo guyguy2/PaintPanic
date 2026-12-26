@@ -4,6 +4,52 @@ import com.happypuppy.paintpanic.sim.ControlLayout
 import com.happypuppy.paintpanic.sim.PaintWorld
 
 /**
+ * Safe-area insets in world units (left, right, top, bottom).
+ * Mutable zero-GC holder so render loops convert pixel insets without heap allocations.
+ */
+data class SafeAreaInsets(
+    var left: Float = 0f,
+    var right: Float = 0f,
+    var top: Float = 0f,
+    var bottom: Float = 0f,
+) {
+    fun set(l: Float, r: Float, t: Float, b: Float): SafeAreaInsets {
+        left = l.coerceAtLeast(0f)
+        right = r.coerceAtLeast(0f)
+        top = t.coerceAtLeast(0f)
+        bottom = b.coerceAtLeast(0f)
+        return this
+    }
+
+    fun setFromPixels(
+        leftPx: Int,
+        rightPx: Int,
+        topPx: Int,
+        bottomPx: Int,
+        screenW: Int,
+        screenH: Int,
+        worldW: Float,
+        worldH: Float,
+    ): SafeAreaInsets {
+        if (screenW <= 0 || screenH <= 0) {
+            return set(0f, 0f, 0f, 0f)
+        }
+        val scaleX = worldW / screenW.toFloat()
+        val scaleY = worldH / screenH.toFloat()
+        return set(
+            l = leftPx.coerceAtLeast(0) * scaleX,
+            r = rightPx.coerceAtLeast(0) * scaleX,
+            t = topPx.coerceAtLeast(0) * scaleY,
+            b = bottomPx.coerceAtLeast(0) * scaleY,
+        )
+    }
+
+    companion object {
+        val ZERO = SafeAreaInsets()
+    }
+}
+
+/**
  * Axis-aligned hit rectangle in world units (Y-up).
  * Pure Kotlin (zero android.* or com.badlogic.gdx.* imports) for deterministic JVM layout tests.
  */
@@ -35,6 +81,18 @@ data class HitRect(
 
     fun contains(px: Float, py: Float): Boolean =
         px >= x && px <= x + w && py >= y && py <= y + h
+
+    fun hitContains(px: Float, py: Float, minTarget: Float = PaintUiControls.MIN_PHYSICAL_HIT_TARGET): Boolean {
+        val padX = ((minTarget - w) * 0.5f).coerceAtLeast(0f)
+        val padY = ((minTarget - h) * 0.5f).coerceAtLeast(0f)
+        return px >= x - padX && px <= right + padX && py >= y - padY && py <= top + padY
+    }
+
+    fun writeExpandedHitRect(out: HitRect, minTarget: Float = PaintUiControls.MIN_PHYSICAL_HIT_TARGET): HitRect {
+        val padX = ((minTarget - w) * 0.5f).coerceAtLeast(0f)
+        val padY = ((minTarget - h) * 0.5f).coerceAtLeast(0f)
+        return out.set(x - padX, y - padY, w + padX * 2f, h + padY * 2f)
+    }
 
     fun overlaps(other: HitRect): Boolean =
         x < other.right && right > other.x && y < other.top && top > other.y
@@ -110,6 +168,7 @@ class PaintUiLayout {
     var hudTimerX: Float = 0f
     var hudScoreRightX: Float = 0f
     val pauseBtn = HitRect()
+    val pauseHitRect = HitRect()
 
     // Intro
     var introCenterX: Float = 0f
@@ -213,26 +272,41 @@ class PaintUiLayout {
     val jumpBtn = HitRect()
     val useBtn = HitRect()
 
-    fun computeHud(leftX: Float, bottomY: Float, worldW: Float, worldH: Float, usesDryBrush: Boolean) {
+    fun computeHud(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        usesDryBrush: Boolean,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
         val topY = bottomY + worldH
-        hudY = topY - PaintWorld.HUD_H
-        val rightX = leftX + worldW
+        val safeTopY = topY - safeInsets.top
+        hudY = safeTopY - PaintWorld.HUD_H
+        val safeLeftX = leftX + safeInsets.left
+        val safeRightX = leftX + worldW - safeInsets.right
         hudMargin = 14f
         pauseBtn.set(
-            rightX - hudMargin - PaintUiControls.PAUSE_BTN_W,
+            safeRightX - hudMargin - PaintUiControls.PAUSE_BTN_W,
             hudY + 2f,
             PaintUiControls.PAUSE_BTN_W,
             PaintUiControls.PAUSE_BTN_H,
         )
+        val hitSize = PaintUiControls.MIN_PHYSICAL_HIT_TARGET
+        val hitW = maxOf(pauseBtn.w, hitSize)
+        val hitH = maxOf(pauseBtn.h, hitSize)
+        val hitX = (pauseBtn.centerX - hitW * 0.5f).coerceIn(safeLeftX, safeRightX - hitW)
+        val hitY = (safeTopY - hitH).coerceAtMost(pauseBtn.y)
+        pauseHitRect.set(hitX, hitY, hitW, hitH)
 
-        hudBrushIconX = leftX + hudMargin
-        hudBrushTextX = leftX + hudMargin + 30f
-        hudStageX = leftX + hudMargin + 80f
+        hudBrushIconX = safeLeftX + hudMargin
+        hudBrushTextX = safeLeftX + hudMargin + 30f
+        hudStageX = safeLeftX + hudMargin + 80f
         hudStageY = hudY + 36f
         hudTwistY = hudY + 15f
-        hudRollerBadgeX = leftX + hudMargin + 206f
+        hudRollerBadgeX = safeLeftX + hudMargin + 206f
 
-        val centerX = leftX + worldW * 0.5f
+        val centerX = (safeLeftX + safeRightX) * 0.5f
         hudBarW = if (usesDryBrush) 108f else 168f
         hudBarX = centerX - 144f
         hudBarY = hudY + 10f
@@ -241,6 +315,30 @@ class PaintUiLayout {
         hudStatusY = hudY + 37f
         hudTimerX = hudBarX + 206f
         hudScoreRightX = pauseBtn.x - 16f
+    }
+
+    private fun safeCardCenterX(
+        leftX: Float,
+        worldW: Float,
+        cardW: Float,
+        safeInsets: SafeAreaInsets,
+    ): Float {
+        val safeCenter = leftX + safeInsets.left + (worldW - safeInsets.left - safeInsets.right) * 0.5f
+        val minCx = leftX + cardW * 0.5f + 12f
+        val maxCx = leftX + worldW - cardW * 0.5f - 12f
+        return if (minCx <= maxCx) safeCenter.coerceIn(minCx, maxCx) else leftX + worldW * 0.5f
+    }
+
+    private fun safeCardCenterY(
+        bottomY: Float,
+        worldH: Float,
+        cardH: Float,
+        safeInsets: SafeAreaInsets,
+    ): Float {
+        val safeCenter = bottomY + safeInsets.bottom + (worldH - safeInsets.bottom - safeInsets.top) * 0.5f
+        val minCy = bottomY + cardH * 0.5f + 12f
+        val maxCy = bottomY + worldH - cardH * 0.5f - 12f
+        return if (minCy <= maxCy) safeCenter.coerceIn(minCy, maxCy) else bottomY + worldH * 0.5f
     }
 
     fun computeIntro(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
@@ -254,9 +352,15 @@ class PaintUiLayout {
         introSkipY = cy - 134f
     }
 
-    fun computeTitle(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computeTitle(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 700f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 452f, safeInsets)
         cardRect.set(cx - 350f, cy - 226f, 700f, 452f)
 
         val btnW = 304f
@@ -271,15 +375,21 @@ class PaintUiLayout {
         classicBtn.set(colR, cardRect.y + 228f, btnW, 52f)
         crewBtn.set(colL, cardRect.y + 158f, btnW, 52f)
         playBtn.set(colR, cardRect.y + 156f, btnW, 56f)
-        tierSelectBtn.set(colL, cardRect.y + 88f, btnW, 50f)
-        mottoBtn.set(colR, cardRect.y + 88f, btnW, 50f)
-        settingsBtn.set(colL, cardRect.y + 24f, btnW, 50f)
-        aboutBtn.set(colR, cardRect.y + 24f, btnW, 50f)
+        tierSelectBtn.set(colL, cardRect.y + 89f, btnW, 50f)
+        mottoBtn.set(colR, cardRect.y + 89f, btnW, 50f)
+        settingsBtn.set(colL, cardRect.y + 23f, btnW, 50f)
+        aboutBtn.set(colR, cardRect.y + 23f, btnW, 50f)
     }
 
-    fun computeTierSelect(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computeTierSelect(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 860f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 484f, safeInsets)
         cardRect.set(cx - 430f, cy - 242f, 860f, 484f)
 
         tierTitleY = cardRect.y + 428f
@@ -310,9 +420,15 @@ class PaintUiLayout {
         tierBackBtn.set(cx - 120f, cardRect.y + 20f, 240f, 48f)
     }
 
-    fun computeMottoGallery(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computeMottoGallery(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 860f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 476f, safeInsets)
         cardRect.set(cx - 430f, cy - 238f, 860f, 476f)
 
         mottoTitleY = cardRect.y + 428f
@@ -325,9 +441,15 @@ class PaintUiLayout {
         mottoBackBtn.set(cx - 120f, cardRect.y + 20f, 240f, 48f)
     }
 
-    fun computeHouseComplete(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computeHouseComplete(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 680f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 416f, safeInsets)
         cardRect.set(cx - 340f, cy - 208f, 680f, 416f)
 
         completeTitleY = cardRect.y + 356f
@@ -342,9 +464,15 @@ class PaintUiLayout {
         nextHouseBtn.set(cx + 10f, cardRect.y + 24f, 286f, 52f)
     }
 
-    fun computePause(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computePause(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 500f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 392f, safeInsets)
         cardRect.set(cx - 250f, cy - 196f, 500f, 392f)
 
         pauseTitleY = cardRect.y + 344f
@@ -352,15 +480,21 @@ class PaintUiLayout {
 
         val btnW = 380f
         val btnX = cx - btnW * 0.5f
-        resumeBtn.set(btnX, cardRect.y + 216f, btnW, 54f)
-        pauseRestartBtn.set(btnX, cardRect.y + 152f, btnW, 50f)
+        resumeBtn.set(btnX, cardRect.y + 220f, btnW, 54f)
+        pauseRestartBtn.set(btnX, cardRect.y + 154f, btnW, 50f)
         pauseSettingsBtn.set(btnX, cardRect.y + 88f, btnW, 50f)
-        pauseMenuBtn.set(btnX, cardRect.y + 24f, btnW, 50f)
+        pauseMenuBtn.set(btnX, cardRect.y + 22f, btnW, 50f)
     }
 
-    fun computeGameOver(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computeGameOver(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 500f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 360f, safeInsets)
         cardRect.set(cx - 250f, cy - 180f, 500f, 360f)
 
         gameOverTitleY = cardRect.y + 304f
@@ -373,9 +507,15 @@ class PaintUiLayout {
         gameOverMenuBtn.set(btnX, cardRect.y + 26f, btnW, 50f)
     }
 
-    fun computeSettings(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computeSettings(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 856f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 468f, safeInsets)
         cardRect.set(cx - 428f, cy - 234f, 856f, 468f)
 
         val btnW = 390f
@@ -403,9 +543,15 @@ class PaintUiLayout {
         )
     }
 
-    fun computeResetConfirm(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computeResetConfirm(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 560f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 292f, safeInsets)
         cardRect.set(cx - 280f, cy - 146f, 560f, 292f)
 
         resetTitleY = cardRect.y + 232f
@@ -416,9 +562,15 @@ class PaintUiLayout {
         resetConfirmBtn.set(cx + 10f, cardRect.y + 26f, 228f, 52f)
     }
 
-    fun computeAbout(leftX: Float, bottomY: Float, worldW: Float, worldH: Float) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
+    fun computeAbout(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        val cx = safeCardCenterX(leftX, worldW, 600f, safeInsets)
+        val cy = safeCardCenterY(bottomY, worldH, 420f, safeInsets)
         cardRect.set(cx - 300f, cy - 210f, 600f, 420f)
 
         aboutLogoH = 58f
@@ -439,23 +591,31 @@ class PaintUiLayout {
         )
     }
 
-    fun computeControls(leftX: Float, bottomY: Float, worldW: Float, layout: ControlLayout) {
+    fun computeControls(
+        leftX: Float,
+        bottomY: Float,
+        worldW: Float,
+        layout: ControlLayout,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
         val marginX = 22f
         val marginY = 20f
-        val rightX = leftX + worldW
+        val safeLeftX = leftX + safeInsets.left
+        val safeRightX = leftX + worldW - safeInsets.right
+        val safeBottomY = bottomY + safeInsets.bottom
         val jumpSize = 76f
         val useSize = 64f
         val btnGap = 14f
         if (layout == ControlLayout.LEFT_DPAD_RIGHT_ACTION) {
-            dpadCenterX = leftX + marginX + dpadRadius
-            dpadCenterY = bottomY + marginY + dpadRadius
-            jumpBtn.set(rightX - marginX - jumpSize, bottomY + marginY + 10f, jumpSize, jumpSize)
-            useBtn.set(jumpBtn.x - btnGap - useSize, bottomY + marginY + 6f, useSize, useSize)
+            dpadCenterX = safeLeftX + marginX + dpadRadius
+            dpadCenterY = safeBottomY + marginY + dpadRadius
+            jumpBtn.set(safeRightX - marginX - jumpSize, safeBottomY + marginY + 10f, jumpSize, jumpSize)
+            useBtn.set(jumpBtn.x - btnGap - useSize, safeBottomY + marginY + 6f, useSize, useSize)
         } else {
-            dpadCenterX = rightX - marginX - dpadRadius
-            dpadCenterY = bottomY + marginY + dpadRadius
-            jumpBtn.set(leftX + marginX, bottomY + marginY + 10f, jumpSize, jumpSize)
-            useBtn.set(jumpBtn.right + btnGap, bottomY + marginY + 6f, useSize, useSize)
+            dpadCenterX = safeRightX - marginX - dpadRadius
+            dpadCenterY = safeBottomY + marginY + dpadRadius
+            jumpBtn.set(safeLeftX + marginX, safeBottomY + marginY + 10f, jumpSize, jumpSize)
+            useBtn.set(jumpBtn.right + btnGap, safeBottomY + marginY + 6f, useSize, useSize)
         }
     }
 }

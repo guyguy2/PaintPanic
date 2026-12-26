@@ -86,22 +86,36 @@ class PaintAudioController {
         }
 
         val allowLoops = phase == GamePhase.PLAYING && settings.soundEnabled && !introActive
-        val anyMovingElevator = allowLoops && cabs.any { it.isMoving }
-        val anySpinningMixer = allowLoops && mixers.any { it.isSpinning }
+        var anyMovingElevator = false
+        if (allowLoops) {
+            for (i in cabs.indices) {
+                if (cabs[i].isMoving) {
+                    anyMovingElevator = true
+                    break
+                }
+            }
+        }
+        var anySpinningMixer = false
+        if (allowLoops) {
+            for (i in mixers.indices) {
+                if (mixers[i].isSpinning) {
+                    anySpinningMixer = true
+                    break
+                }
+            }
+        }
 
-        syncLoop(
+        elevatorHumStreamId = syncLoop(
             sound = elevatorHumSound,
             currentId = elevatorHumStreamId,
             active = anyMovingElevator,
             vol = 0.24f,
-            setter = { elevatorHumStreamId = it },
         )
-        syncLoop(
+        mixerSpinStreamId = syncLoop(
             sound = mixerSpinSound,
             currentId = mixerSpinStreamId,
             active = anySpinningMixer,
             vol = 0.42f,
-            setter = { mixerSpinStreamId = it },
         )
 
         val desiredTrack: String? = if (introActive || settings.musicStyle == MusicStyle.OFF || phase == GamePhase.PAUSED || phase == GamePhase.GAME_OVER) {
@@ -189,8 +203,8 @@ class PaintAudioController {
     }
 
     fun stopAllLoopsAndMusic() {
-        syncLoop(elevatorHumSound, elevatorHumStreamId, false, 0f) { elevatorHumStreamId = it }
-        syncLoop(mixerSpinSound, mixerSpinStreamId, false, 0f) { mixerSpinStreamId = it }
+        elevatorHumStreamId = syncLoop(elevatorHumSound, elevatorHumStreamId, false, 0f)
+        mixerSpinStreamId = syncLoop(mixerSpinSound, mixerSpinStreamId, false, 0f)
         syncMusic(null)
     }
 
@@ -199,15 +213,15 @@ class PaintAudioController {
         currentId: Long,
         active: Boolean,
         vol: Float,
-        setter: (Long) -> Unit,
-    ) {
-        if (sound == null) return
+    ): Long {
+        if (sound == null) return currentId
         if (active && currentId < 0L) {
-            setter(sound.loop(vol))
+            return sound.loop(vol)
         } else if (!active && currentId >= 0L) {
             sound.stop(currentId)
-            setter(-1L)
+            return -1L
         }
+        return currentId
     }
 
     private fun playSfx(name: String, volume: Float, cooldownMs: Long, settings: SettingsData) {
