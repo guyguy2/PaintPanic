@@ -3,9 +3,6 @@ package com.happypuppy.paintpanic.input
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.graphics.g2d.BitmapFont
-import com.badlogic.gdx.graphics.g2d.GlyphLayout
-import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.viewport.Viewport
@@ -13,7 +10,7 @@ import com.happypuppy.paintpanic.sim.ControlLayout
 import com.happypuppy.paintpanic.sim.InputSnapshot
 import com.happypuppy.paintpanic.ui.GameUiPrimitives
 import com.happypuppy.paintpanic.ui.HitRect
-import com.happypuppy.paintpanic.ui.PaintTypography
+import com.happypuppy.paintpanic.ui.PaintUiIcons
 import com.happypuppy.paintpanic.ui.PaintUiLayout
 import com.happypuppy.paintpanic.ui.PaintUiPalette
 import com.happypuppy.paintpanic.ui.SafeAreaInsets
@@ -183,9 +180,6 @@ class PaintInputController {
 
     fun draw(
         shapes: ShapeRenderer,
-        batch: SpriteBatch,
-        font: BitmapFont,
-        layout: GlyphLayout,
         useHighlighted: Boolean,
     ) {
         GameUiPrimitives.enableAlphaBlend()
@@ -203,7 +197,7 @@ class PaintInputController {
         shapes.color = padKnobColor
         shapes.circle(dpadCenterX + knobX, dpadCenterY + knobY, 20f, 24)
 
-        // JUMP button
+        // JUMP button (Tier 1 icon-only)
         GameUiPrimitives.drawButtonFilled(
             shapes = shapes,
             rect = jumpBtn,
@@ -211,32 +205,30 @@ class PaintInputController {
             border = PaintUiPalette.TEXT_PRIMARY,
             radius = jumpBtn.w * 0.5f,
         )
+        PaintUiIcons.drawJumpIcon(
+            shapes = shapes,
+            cx = jumpBtn.centerX,
+            cy = jumpBtn.centerY,
+            color = PaintUiPalette.TEXT_ON_ACCENT,
+            scale = 1.45f,
+        )
 
-        // USE / MIX button
+        // USE / MIX button (Tier 1 icon-only)
+        val useActive = useHighlighted || usePointerId >= 0
         GameUiPrimitives.drawButtonFilled(
             shapes = shapes,
             rect = useBtn,
-            bg = if (useHighlighted || usePointerId >= 0) useHighlightColor else useBgColor,
+            bg = if (useActive) useHighlightColor else useBgColor,
             border = if (useHighlighted) PaintUiPalette.TEXT_PRIMARY else PaintUiPalette.BORDER_SUBTLE,
             radius = useBtn.w * 0.5f,
         )
+        PaintUiIcons.drawRollerBrushIcon(
+            shapes = shapes,
+            cx = useBtn.centerX,
+            cy = useBtn.centerY,
+            color = if (useActive) PaintUiPalette.TEXT_ON_ACCENT else PaintUiPalette.TEXT_PRIMARY,
+            scale = 1.30f,
+        )
         shapes.end()
-
-        batch.begin()
-        GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "JUMP",
-            jumpBtn.centerX,
-            jumpBtn.centerY,
-            scale = PaintTypography.CONTROL_JUMP,
-            color = PaintUiPalette.TEXT_ON_ACCENT,
-        )
-        GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "USE",
-            useBtn.centerX,
-            useBtn.centerY,
-            scale = PaintTypography.CONTROL_USE,
-            color = if (useHighlighted) PaintUiPalette.TEXT_ON_ACCENT else PaintUiPalette.TEXT_PRIMARY,
-        )
-        batch.end()
     }
 }

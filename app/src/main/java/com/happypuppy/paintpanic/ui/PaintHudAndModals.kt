@@ -501,7 +501,15 @@ class PaintHudAndModals(
         GameUiPrimitives.drawButtonFilled(shapes, ui.crewBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         GameUiPrimitives.drawButtonFilled(shapes, ui.playBtn, PaintUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawButtonFilled(shapes, ui.tierSelectBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawGridIcon(
+            shapes, ui.tierSelectBtn.x + PaintUiControls.ICON_INSET_X, ui.tierSelectBtn.centerY,
+            PaintUiPalette.ACCENT_PRIMARY, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, ui.mottoBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
+        PaintUiIcons.drawStarIcon(
+            shapes, ui.mottoBtn.x + PaintUiControls.ICON_INSET_X, ui.mottoBtn.centerY,
+            PaintUiPalette.ACCENT_WARN, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, ui.settingsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.BORDER_SUBTLE)
         PaintUiIcons.drawSettingsGearIcon(
             shapes, ui.settingsBtn.x + PaintUiControls.ICON_INSET_X, ui.settingsBtn.centerY,
@@ -554,11 +562,11 @@ class PaintHudAndModals(
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "TIER SELECT (48)",
-            ui.tierSelectBtn.centerX, ui.tierSelectBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.tierSelectBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.tierSelectBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "MOTTO GALLERY",
-            ui.mottoBtn.centerX, ui.mottoBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.mottoBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.mottoBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "SETTINGS",
@@ -967,6 +975,10 @@ class PaintHudAndModals(
             PaintUiPalette.SURFACE_ELEVATED, muted = !s.hapticsEnabled, scale = 0.82f,
         )
         GameUiPrimitives.drawButtonFilled(shapes, ui.controlsBtn, PaintUiPalette.SURFACE_ELEVATED, PaintUiPalette.ACCENT_PRIMARY)
+        PaintUiIcons.drawSwapIcon(
+            shapes, ui.controlsBtn.x + PaintUiControls.ICON_INSET_X, ui.controlsBtn.centerY,
+            PaintUiPalette.ACCENT_PRIMARY, scale = 0.82f,
+        )
         GameUiPrimitives.drawButtonFilled(
             shapes, ui.reducedMotionBtn, PaintUiPalette.SURFACE_ELEVATED,
             if (reducedActive) PaintUiPalette.ACCENT_WARN else PaintUiPalette.BORDER_SUBTLE,
@@ -1010,7 +1022,7 @@ class PaintHudAndModals(
         val layoutShort = if (s.controlLayout == ControlLayout.LEFT_DPAD_RIGHT_ACTION) "LEFT D-PAD" else "RIGHT D-PAD"
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "TOUCH: $layoutShort",
-            ui.controlsBtn.centerX, ui.controlsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
+            ui.controlsBtn.centerX + PaintUiControls.ICON_TEXT_SHIFT_X, ui.controlsBtn.centerY, PaintTypography.ROW_LABEL, PaintUiPalette.TEXT_PRIMARY,
         )
         val rmText = if (sysReduced) "REDUCED MOTION: ON (SYSTEM)" else "REDUCED MOTION: ${if (s.reducedMotion) "ON" else "OFF"}"
         GameUiPrimitives.drawCenteredText(

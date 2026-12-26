@@ -12,6 +12,7 @@ enum class PaintControlTier {
 
 enum class PaintControlGroup {
     HUD,
+    GAMEPLAY,
     TITLE,
     TIER_SELECT,
     MOTTO_GALLERY,
@@ -49,6 +50,34 @@ internal object PaintUiControls {
             tier = PaintControlTier.ICON_ONLY,
             group = PaintControlGroup.HUD,
             boundsProvider = { it.pauseBtn },
+        ),
+        PaintIconControlSpec(
+            id = "gameplay_jump",
+            contentDescription = "Jump",
+            tier = PaintControlTier.ICON_ONLY,
+            group = PaintControlGroup.GAMEPLAY,
+            boundsProvider = { it.jumpBtn },
+        ),
+        PaintIconControlSpec(
+            id = "gameplay_use",
+            contentDescription = "Use paint action or pull mixer lever",
+            tier = PaintControlTier.ICON_ONLY,
+            group = PaintControlGroup.GAMEPLAY,
+            boundsProvider = { it.useBtn },
+        ),
+        PaintIconControlSpec(
+            id = "title_tier_select",
+            contentDescription = "Open tier select",
+            tier = PaintControlTier.ICON_AND_LABEL,
+            group = PaintControlGroup.TITLE,
+            boundsProvider = { it.tierSelectBtn },
+        ),
+        PaintIconControlSpec(
+            id = "title_motto_gallery",
+            contentDescription = "Open motto gallery",
+            tier = PaintControlTier.ICON_AND_LABEL,
+            group = PaintControlGroup.TITLE,
+            boundsProvider = { it.mottoBtn },
         ),
         PaintIconControlSpec(
             id = "title_settings",
@@ -140,6 +169,13 @@ internal object PaintUiControls {
             tier = PaintControlTier.ICON_AND_LABEL,
             group = PaintControlGroup.SETTINGS,
             boundsProvider = { it.hapticsBtn },
+        ),
+        PaintIconControlSpec(
+            id = "settings_controls",
+            contentDescription = "Swap touch controls layout",
+            tier = PaintControlTier.ICON_AND_LABEL,
+            group = PaintControlGroup.SETTINGS,
+            boundsProvider = { it.controlsBtn },
         ),
         PaintIconControlSpec(
             id = "settings_reduced_motion",

@@ -1,5 +1,6 @@
 package com.happypuppy.paintpanic.ui
 
+import com.happypuppy.paintpanic.sim.ControlLayout
 import com.happypuppy.paintpanic.sim.MusicStyle
 import com.happypuppy.paintpanic.sim.PaintWorld
 import org.junit.Assert.assertEquals
@@ -53,6 +54,7 @@ class UiIconControlsTest {
     private fun computeGroup(ui: PaintUiLayout, group: PaintControlGroup, vp: ViewportCfg) {
         when (group) {
             PaintControlGroup.HUD -> ui.computeHud(vp.leftX, vp.bottomY, vp.worldW, vp.worldH, usesDryBrush = true)
+            PaintControlGroup.GAMEPLAY -> ui.computeControls(vp.leftX, vp.bottomY, vp.worldW, ControlLayout.LEFT_DPAD_RIGHT_ACTION)
             PaintControlGroup.TITLE -> ui.computeTitle(vp.leftX, vp.bottomY, vp.worldW, vp.worldH)
             PaintControlGroup.TIER_SELECT -> ui.computeTierSelect(vp.leftX, vp.bottomY, vp.worldW, vp.worldH)
             PaintControlGroup.MOTTO_GALLERY -> ui.computeMottoGallery(vp.leftX, vp.bottomY, vp.worldW, vp.worldH)
@@ -78,31 +80,46 @@ class UiIconControlsTest {
     fun allControlsHaveUniqueIdsDescriptionsAndAccessibleTouchTargets() {
         val ids = PaintUiControls.ALL.map { it.id }
         assertEquals("Control IDs must be unique", ids.size, ids.toSet().size)
-        assertTrue("Registry must cover all icon controls", PaintUiControls.ALL.size >= 16)
+        assertTrue("Registry must cover all icon controls", PaintUiControls.ALL.size >= 21)
+
+        val gameplaySpecs = PaintUiControls.ALL.filter { it.group == PaintControlGroup.GAMEPLAY }
+        assertEquals(setOf("gameplay_jump", "gameplay_use"), gameplaySpecs.map { it.id }.toSet())
+        assertTrue(gameplaySpecs.all { it.tier == PaintControlTier.ICON_ONLY })
 
         val ui = PaintUiLayout()
         for (vp in viewports) {
             for ((group, specs) in PaintUiControls.ALL.groupBy { it.group }) {
-                computeGroup(ui, group, vp)
-                for (spec in specs) {
-                    assertTrue("${spec.id} contentDescription must be non-blank", spec.contentDescription.isNotBlank())
-                    val r = spec.boundsProvider(ui)
-                    assertTrue("$vp ${spec.id} width ${r.w} >= ${spec.minWidth}", r.w >= spec.minWidth)
-                    assertTrue("$vp ${spec.id} height ${r.h} >= ${spec.minHeight}", r.h >= spec.minHeight)
-                    assertTrue("$vp ${spec.id} within horizontal viewport", r.x >= vp.leftX && r.right <= vp.leftX + vp.worldW)
-                    assertTrue("$vp ${spec.id} within vertical viewport", r.y >= vp.bottomY && r.top <= vp.bottomY + vp.worldH)
+                val layoutModes = if (group == PaintControlGroup.GAMEPLAY) {
+                    ControlLayout.entries
+                } else {
+                    listOf(ControlLayout.LEFT_DPAD_RIGHT_ACTION)
                 }
+                for (layoutMode in layoutModes) {
+                    if (group == PaintControlGroup.GAMEPLAY) {
+                        ui.computeControls(vp.leftX, vp.bottomY, vp.worldW, layoutMode)
+                    } else {
+                        computeGroup(ui, group, vp)
+                    }
+                    for (spec in specs) {
+                        assertTrue("${spec.id} contentDescription must be non-blank", spec.contentDescription.isNotBlank())
+                        val r = spec.boundsProvider(ui)
+                        assertTrue("$vp $layoutMode ${spec.id} width ${r.w} >= ${spec.minWidth}", r.w >= spec.minWidth)
+                        assertTrue("$vp $layoutMode ${spec.id} height ${r.h} >= ${spec.minHeight}", r.h >= spec.minHeight)
+                        assertTrue("$vp $layoutMode ${spec.id} within horizontal viewport", r.x >= vp.leftX && r.right <= vp.leftX + vp.worldW)
+                        assertTrue("$vp $layoutMode ${spec.id} within vertical viewport", r.y >= vp.bottomY && r.top <= vp.bottomY + vp.worldH)
+                    }
 
-                // Same-group controls must never overlap and maintain >= 8u separation
-                for (i in specs.indices) {
-                    for (j in i + 1 until specs.size) {
-                        val a = specs[i].boundsProvider(ui)
-                        val b = specs[j].boundsProvider(ui)
-                        assertFalse("$vp $group ${specs[i].id} overlaps ${specs[j].id}", a.overlaps(b))
-                        val dx = max(0f, max(a.x - b.right, b.x - a.right))
-                        val dy = max(0f, max(a.y - b.top, b.y - a.top))
-                        val sep = max(dx, dy)
-                        assertTrue("$vp $group ${specs[i].id} vs ${specs[j].id} gap=$sep < ${PaintUiControls.MIN_GAP}", sep >= PaintUiControls.MIN_GAP)
+                    // Same-group controls must never overlap and maintain >= 8u separation
+                    for (i in specs.indices) {
+                        for (j in i + 1 until specs.size) {
+                            val a = specs[i].boundsProvider(ui)
+                            val b = specs[j].boundsProvider(ui)
+                            assertFalse("$vp $layoutMode $group ${specs[i].id} overlaps ${specs[j].id}", a.overlaps(b))
+                            val dx = max(0f, max(a.x - b.right, b.x - a.right))
+                            val dy = max(0f, max(a.y - b.top, b.y - a.top))
+                            val sep = max(dx, dy)
+                            assertTrue("$vp $layoutMode $group ${specs[i].id} vs ${specs[j].id} gap=$sep < ${PaintUiControls.MIN_GAP}", sep >= PaintUiControls.MIN_GAP)
+                        }
                     }
                 }
             }
@@ -146,8 +163,16 @@ class UiIconControlsTest {
         }
         assertIconClearsText("SFX: OFF", PaintTypography.ROW_LABEL, ui.soundBtn)
         assertIconClearsText("HAPTICS: OFF", PaintTypography.ROW_LABEL, ui.hapticsBtn)
+        assertIconClearsText("TOUCH: LEFT D-PAD", PaintTypography.ROW_LABEL, ui.controlsBtn)
+        assertIconClearsText("TOUCH: RIGHT D-PAD", PaintTypography.ROW_LABEL, ui.controlsBtn)
         assertIconClearsText("REDUCED MOTION: ON (SYSTEM)", PaintTypography.ROW_LABEL, ui.reducedMotionBtn)
         assertIconClearsText("ABOUT PAINT PANIC", PaintTypography.ROW_LABEL, ui.settingsAboutBtn)
+
+        ui.computeTitle(0f, 0f, 960f, 540f)
+        assertIconClearsText("TIER SELECT (48)", PaintTypography.ROW_LABEL, ui.tierSelectBtn)
+        assertIconClearsText("MOTTO GALLERY", PaintTypography.ROW_LABEL, ui.mottoBtn)
+        assertIconClearsText("SETTINGS", PaintTypography.ROW_LABEL, ui.settingsBtn)
+        assertIconClearsText("ABOUT", PaintTypography.ROW_LABEL, ui.aboutBtn)
 
         ui.computePause(0f, 0f, 960f, 540f)
         assertIconClearsText("RESTART HOUSE", PaintTypography.BUTTON_LABEL, ui.pauseRestartBtn)

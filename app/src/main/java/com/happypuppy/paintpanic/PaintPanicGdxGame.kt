@@ -5,7 +5,6 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.GL20
-import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.MathUtils
@@ -55,7 +54,6 @@ class PaintPanicGdxGame(
     private lateinit var repository: GameRepository
     private lateinit var engine: PaintEngine
     private val splashController = StartupSplashController()
-    private val inputLayout = GlyphLayout()
     private val emptyInput = InputSnapshot()
     private val safeInsetsPx = IntArray(4)
     private val safeInsets = SafeAreaInsets()
@@ -316,7 +314,7 @@ class PaintPanicGdxGame(
 
             if (engine.phase == GamePhase.PLAYING && !hud.isBlockingGameplayInput) {
                 val useReady = isUseHighlighted()
-                inputController.draw(shapes, batch, sprites.font, inputLayout, useReady)
+                inputController.draw(shapes, useReady)
             }
             hud.drawOverlays(shapes, batch, engine, leftX, bottomY, worldW, worldH, safeInsets, sysReduced)
         }

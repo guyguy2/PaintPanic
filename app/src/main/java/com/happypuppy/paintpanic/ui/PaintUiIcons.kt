@@ -20,6 +20,10 @@ object PaintUiIcons {
     // Precomputed trig lookup tables (zero per-frame allocations)
     private val GEAR_COS = FloatArray(8) { i -> cos(i * 45.0 * PI / 180.0).toFloat() }
     private val GEAR_SIN = FloatArray(8) { i -> sin(i * 45.0 * PI / 180.0).toFloat() }
+    private val STAR_OUTER_COS = FloatArray(5) { i -> cos((90.0 + i * 72.0) * PI / 180.0).toFloat() }
+    private val STAR_OUTER_SIN = FloatArray(5) { i -> sin((90.0 + i * 72.0) * PI / 180.0).toFloat() }
+    private val STAR_INNER_COS = FloatArray(5) { i -> cos((126.0 + i * 72.0) * PI / 180.0).toFloat() }
+    private val STAR_INNER_SIN = FloatArray(5) { i -> sin((126.0 + i * 72.0) * PI / 180.0).toFloat() }
     private val UNIT_COS = FloatArray(ARC_STEPS + 1) { i -> cos(i * (360.0 / ARC_STEPS) * PI / 180.0).toFloat() }
     private val UNIT_SIN = FloatArray(ARC_STEPS + 1) { i -> sin(i * (360.0 / ARC_STEPS) * PI / 180.0).toFloat() }
 
@@ -233,6 +237,140 @@ object PaintUiIcons {
         } else {
             shapes.rect(cx - 9.2f * scale, cy - 1.0f * scale, 5.8f * scale, 2.0f * scale)
         }
+    }
+
+    fun drawJumpIcon(shapes: ShapeRenderer, cx: Float, cy: Float, color: Color, scale: Float = 1f) {
+        shapes.color = color
+        val thick = 3.4f * scale
+        val capR = thick * 0.5f
+        val tipY = cy + 10.8f * scale
+        val wingX = 8.6f * scale
+        val wingY = cy + 2.0f * scale
+        val shaftBottomY = cy - 5.4f * scale
+
+        // Upward arrow shaft and chevron
+        drawThickLine(shapes, cx, shaftBottomY, cx, tipY - 1.2f * scale, thick)
+        drawThickLine(shapes, cx - wingX, wingY, cx, tipY, thick)
+        drawThickLine(shapes, cx + wingX, wingY, cx, tipY, thick)
+        shapes.circle(cx, tipY, capR, 10)
+        shapes.circle(cx - wingX, wingY, capR, 10)
+        shapes.circle(cx + wingX, wingY, capR, 10)
+        shapes.circle(cx, shaftBottomY, capR, 10)
+
+        // Takeoff ground bar
+        GameUiPrimitives.drawRoundedRectFilled(
+            shapes,
+            cx - 9.2f * scale,
+            cy - 11.4f * scale,
+            18.4f * scale,
+            2.8f * scale,
+            1.4f * scale,
+            color,
+        )
+    }
+
+    fun drawRollerBrushIcon(shapes: ShapeRenderer, cx: Float, cy: Float, color: Color, scale: Float = 1f) {
+        shapes.color = color
+        val wire = 2.4f * scale
+        val capR = wire * 0.5f
+
+        // Roller drum
+        GameUiPrimitives.drawRoundedRectFilled(
+            shapes,
+            cx - 10.2f * scale,
+            cy + 3.4f * scale,
+            17.2f * scale,
+            8.4f * scale,
+            2.6f * scale,
+            color,
+        )
+
+        // Bent wire frame connecting right axle down to centered handle
+        val axleX = cx + 6.8f * scale
+        val elbowX = cx + 10.4f * scale
+        val axleY = cy + 7.6f * scale
+        val midY = cy + 0.6f * scale
+        val handleX = cx - 1.2f * scale
+        val stemBottomY = cy - 2.6f * scale
+
+        drawThickLine(shapes, axleX, axleY, elbowX, axleY, wire)
+        drawThickLine(shapes, elbowX, axleY, elbowX, midY, wire)
+        drawThickLine(shapes, elbowX, midY, handleX, midY, wire)
+        drawThickLine(shapes, handleX, midY, handleX, stemBottomY, wire)
+        shapes.circle(elbowX, axleY, capR, 8)
+        shapes.circle(elbowX, midY, capR, 8)
+        shapes.circle(handleX, midY, capR, 8)
+
+        // Handle grip
+        GameUiPrimitives.drawRoundedRectFilled(
+            shapes,
+            handleX - 2.8f * scale,
+            cy - 11.8f * scale,
+            5.6f * scale,
+            9.8f * scale,
+            2.2f * scale,
+            color,
+        )
+    }
+
+    fun drawGridIcon(shapes: ShapeRenderer, cx: Float, cy: Float, color: Color, scale: Float = 1f) {
+        val tile = 8.4f * scale
+        val gap = 3.2f * scale
+        val corner = 1.8f * scale
+        val left = cx - tile - gap * 0.5f
+        val right = cx + gap * 0.5f
+        val bottom = cy - tile - gap * 0.5f
+        val top = cy + gap * 0.5f
+        GameUiPrimitives.drawRoundedRectFilled(shapes, left, top, tile, tile, corner, color)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, right, top, tile, tile, corner, color)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, left, bottom, tile, tile, corner, color)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, right, bottom, tile, tile, corner, color)
+    }
+
+    fun drawStarIcon(shapes: ShapeRenderer, cx: Float, cy: Float, color: Color, scale: Float = 1f) {
+        shapes.color = color
+        val outerR = 11.6f * scale
+        val innerR = 4.9f * scale
+        for (i in 0 until 5) {
+            val next = (i + 1) % 5
+            val ox1 = cx + STAR_OUTER_COS[i] * outerR
+            val oy1 = cy + STAR_OUTER_SIN[i] * outerR
+            val ix = cx + STAR_INNER_COS[i] * innerR
+            val iy = cy + STAR_INNER_SIN[i] * innerR
+            val ox2 = cx + STAR_OUTER_COS[next] * outerR
+            val oy2 = cy + STAR_OUTER_SIN[next] * outerR
+            shapes.triangle(cx, cy, ox1, oy1, ix, iy)
+            shapes.triangle(cx, cy, ix, iy, ox2, oy2)
+        }
+    }
+
+    fun drawSwapIcon(shapes: ShapeRenderer, cx: Float, cy: Float, color: Color, scale: Float = 1f) {
+        shapes.color = color
+        val thick = 2.5f * scale
+        val capR = thick * 0.5f
+        val yTop = cy + 4.4f * scale
+        val yBot = cy - 4.4f * scale
+        val leftX = cx - 9.2f * scale
+        val rightX = cx + 9.2f * scale
+        val wing = 4.0f * scale
+
+        // Top arrow pointing right
+        drawThickLine(shapes, leftX, yTop, rightX - 1.0f * scale, yTop, thick)
+        drawThickLine(shapes, rightX, yTop, rightX - wing, yTop + wing, thick)
+        drawThickLine(shapes, rightX, yTop, rightX - wing, yTop - wing, thick)
+        shapes.circle(leftX, yTop, capR, 8)
+        shapes.circle(rightX, yTop, capR, 8)
+        shapes.circle(rightX - wing, yTop + wing, capR, 8)
+        shapes.circle(rightX - wing, yTop - wing, capR, 8)
+
+        // Bottom arrow pointing left
+        drawThickLine(shapes, leftX + 1.0f * scale, yBot, rightX, yBot, thick)
+        drawThickLine(shapes, leftX, yBot, leftX + wing, yBot + wing, thick)
+        drawThickLine(shapes, leftX, yBot, leftX + wing, yBot - wing, thick)
+        shapes.circle(rightX, yBot, capR, 8)
+        shapes.circle(leftX, yBot, capR, 8)
+        shapes.circle(leftX + wing, yBot + wing, capR, 8)
+        shapes.circle(leftX + wing, yBot - wing, capR, 8)
     }
 
     private fun sampleLutCos(deg: Float): Float {

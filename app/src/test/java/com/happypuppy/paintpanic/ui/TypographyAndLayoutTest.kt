@@ -641,8 +641,8 @@ class TypographyAndLayoutTest {
                 assertTouchTarget(cTag, "jump", ui.jumpBtn)
                 assertTouchTarget(cTag, "use", ui.useBtn)
                 assertFalse("$cTag jump and use do not overlap", ui.jumpBtn.overlaps(ui.useBtn))
-                assertFitsButton(cTag, "JUMP", PaintTypography.CONTROL_JUMP, ui.jumpBtn, minPadX = 18f)
-                assertFitsButton(cTag, "USE", PaintTypography.CONTROL_USE, ui.useBtn, minPadX = 18f)
+                val gapX = maxOf(0f, maxOf(ui.jumpBtn.x - ui.useBtn.right, ui.useBtn.x - ui.jumpBtn.right))
+                assertTrue("$cTag jump and use gap $gapX >= ${PaintUiControls.MIN_GAP}", gapX >= PaintUiControls.MIN_GAP)
             }
         }
     }
